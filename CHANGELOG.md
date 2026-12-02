@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/DasRed/annuva-app/compare/v2.1.3...v2.2.0) (2026-12-02)
+
+### Features
+
+* invoice email with bcc ([d6b3e64](https://github.com/DasRed/annuva-app/commit/d6b3e645aff52fb737ebbfe72af162c4cedb4e2d))
+
 ## [2.1.3](https://github.com/DasRed/annuva-app/compare/v2.1.2...v2.1.3) (2026-11-24)
 
 ### Bug Fixes
