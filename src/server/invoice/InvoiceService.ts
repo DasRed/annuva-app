@@ -32,7 +32,7 @@ type Input = z.infer<typeof invoiceInputSchema>;
 
 const issueSchema = z.object({date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict();
 const paidSchema = z.object({paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict();
-const sendSchema = z.object({message: z.string().max(10_000).optional(), to: z.email().optional()}).strict();
+const sendSchema = z.object({bcc: z.boolean().optional(), message: z.string().max(10_000).optional(), to: z.email().optional()}).strict();
 
 /**
  * Invoices with positions. Drafts ("to_issue") are freely editable; issuing assigns the number,
@@ -65,6 +65,8 @@ export default class InvoiceService {
             number:           null,
             paidAt:           null,
             reminderLevel:    0,
+            sentAt:           null,
+            sentTo:           null,
             snapshot:         null,
             status:           'to_issue',
             taxAmount:        -invoice.taxAmount,
@@ -110,6 +112,8 @@ export default class InvoiceService {
             partnerId:        null,
             recipientType:    'customer',
             reminderLevel:    0,
+            sentAt:           null,
+            sentTo:           null,
             serviceDateFrom:  data.serviceDateFrom ?? null,
             serviceDateTo:    data.serviceDateTo ?? null,
             snapshot:         null,
@@ -226,10 +230,10 @@ export default class InvoiceService {
             throw ApiError.conflict('invalid_status', 'Reminders can only be sent for open invoices.');
         }
         const level = Number(invoice.reminderLevel) + 1;
-        await this.mail(context, invoice, input, level);
+        const sent = await this.mail(context, invoice, input, level);
         const db = await this.db();
         await db.updateTable('invoices').set({lastReminderAt: nowIso(), reminderLevel: level, updatedAt: nowIso()}).where('id', '=', id).execute();
-        await writeAudit(context, 'remind', 'invoices', id, {level});
+        await writeAudit(context, 'remind', 'invoices', id, {...sent, level});
         return this.get(context, id);
     }
 
@@ -264,8 +268,11 @@ export default class InvoiceService {
         if (invoice.status === 'to_issue') {
             throw ApiError.conflict('invalid_status', 'Issue the invoice before sending it.');
         }
-        await this.mail(context, invoice, input, 0);
-        await writeAudit(context, 'send', 'invoices', id);
+        const sent = await this.mail(context, invoice, input, 0);
+        const now = nowIso();
+        const db = await this.db();
+        await db.updateTable('invoices').set({sentAt: now, sentTo: sent.to, updatedAt: now}).where('id', '=', id).execute();
+        await writeAudit(context, 'send', 'invoices', id, sent);
         return this.get(context, id);
     }
 
@@ -351,7 +358,11 @@ export default class InvoiceService {
         return customer;
     }
 
-    private async mail(context: AuthContext, invoice: Row, input: unknown, reminderLevel: number): Promise<void> {
+    /**
+     * Sends the invoice or a reminder. The blind copy to the company address follows the tenant
+     * setting unless the request decides explicitly. Returns the addresses used.
+     */
+    private async mail(context: AuthContext, invoice: Row, input: unknown, reminderLevel: number): Promise<{ bcc: string | null; to: string }> {
         assertWrite(context);
         const data = parseInput(sendSchema, input);
         const snapshot = JSON.parse(invoice.snapshot) as InvoiceSnapshot;
@@ -359,6 +370,9 @@ export default class InvoiceService {
         if (to === null || to === undefined) {
             throw ApiError.badRequest('recipient_email_missing', 'The recipient has no e-mail address.', [{field: 'to', message: 'required'}]);
         }
+        const tenant = await new TenantService().getRow(invoice.tenantId);
+        const sendCopy = data.bcc ?? Number(tenant.invoiceBccSender) === 1;
+        const bcc = sendCopy && tenant.email !== null && tenant.email.toLowerCase() !== to.toLowerCase() ? tenant.email : null;
         const {content, filename} = await this.pdf(context, invoice.id);
         const german = snapshot.language === 'de';
         const amount = new Intl.NumberFormat(snapshot.locale, {currency: snapshot.currency, style: 'currency'}).format(snapshot.gross / 100);
@@ -374,12 +388,14 @@ export default class InvoiceService {
                                : `Hello,\n\nplease find attached invoice ${snapshot.number} (${amount}).\n\nKind regards\n${snapshot.tenant.companyName}`);
         await new MailService().send({
             attachments: [{content, contentType: 'application/pdf', filename}],
+            bcc,
             fromName:    snapshot.tenant.companyName,
             replyTo:     snapshot.tenant.email,
             subject,
             text:        data.message ?? defaultText,
             to,
         });
+        return {bcc, to};
     }
 
     private async nextNumber(trx: Transaction<any>, tenantId: string, format: string, date: string): Promise<string> {

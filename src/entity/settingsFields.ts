@@ -28,6 +28,7 @@ const settingsFields: readonly FieldDefinition[] = [
     {default: 80, name: 'defaultHourlyRate', required: true, type: 'money'},
     {default: 60, name: 'defaultHostingPerYear', required: true, type: 'money'},
     {default: 'RE-{YYYY}-{NNN}', max: 64, name: 'invoiceNumberFormat', required: true, type: 'string'},
+    {default: true, name: 'invoiceBccSender', type: 'boolean'},
     {default: 1, name: 'recurringInvoiceMonth', required: true, type: 'month'},
     {default: 4, name: 'taxPaymentMonth', required: true, type: 'month'},
     {default: 'equal_among_hosting_customers', name: 'serverCostAllocation', options: ['equal_among_hosting_customers', 'none'], required: true, type: 'enum'},

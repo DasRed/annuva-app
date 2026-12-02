@@ -65,7 +65,9 @@ aside?*
   scanned signature) and a live preview while editing
 - Issued invoices are immutable; corrections are made with a cancellation invoice
 - Small-business taxation (§ 19 UStG) or regular VAT with per-line tax rates
-- Send invoices and payment reminders by e-mail directly from the app
+- Send invoices and payment reminders by e-mail directly from the app, optionally with a blind copy
+  to the company e-mail (setting, can be changed per dispatch); the invoice shows when and to whom
+  it was sent
 
 **Accounts and integration**
 

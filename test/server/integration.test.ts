@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'annuva-test-'));
 process.env.DATA_DIR = dataDir;
@@ -121,6 +121,66 @@ describe('services with SQLite', () => {
         const snapshot = JSON.parse(String(row.snapshot)) as import('@/server/invoice/InvoiceSnapshot').default;
         expect(snapshot.recipient).toEqual({address: 'Graben 1\n1010 Wien\nÖSTERREICH', email: 'rechnung@example.com', name: 'Holding AG'});
         expect(snapshot.tenant.address).toBe('Musterweg 2\n12345 Musterstadt\nDEUTSCHLAND');
+    });
+
+    it('sends invoices with an optional blind copy and records the dispatch', async () => {
+        const {Client} = await import('@modelcontextprotocol/sdk/client/index.js');
+        const {InMemoryTransport} = await import('@modelcontextprotocol/sdk/inMemory.js');
+        const {default: createMcpServer} = await import('@/server/mcp/createMcpServer');
+        const {default: EntityService} = await import('@/server/entity/EntityService');
+        const {default: InvoiceService} = await import('@/server/invoice/InvoiceService');
+        const {default: MailService} = await import('@/server/mail/MailService');
+        const {default: TenantService} = await import('@/server/tenant/TenantService');
+        const sent: import('@/server/mail/Mail').default[] = [];
+        const spy = vi.spyOn(MailService.prototype, 'send').mockImplementation(async (mail) => {
+            sent.push(mail);
+        });
+
+        try {
+            const tenants = new TenantService();
+            expect((await tenants.getSettings(context)).invoiceBccSender).toBe(true);
+            await tenants.updateSettings(context, {email: 'office@example.com'});
+
+            const customer = await new EntityService('customers').create(context, {email: 'bcc@example.com', name: 'BCC GmbH'});
+            const invoices = new InvoiceService();
+            const invoice = await invoices.create(context, {customerId: customer.id, description: 'Hosting', lines: [{description: 'Hosting', unitPrice: 60}]});
+            expect(invoice.sentAt).toBeNull();
+            await invoices.issue(context, invoice.id, {date: '2026-04-01'});
+
+            const result = await invoices.send(context, invoice.id, {});
+            expect(sent.at(-1)).toMatchObject({bcc: 'office@example.com', to: 'bcc@example.com'});
+            expect(result.sentTo).toBe('bcc@example.com');
+            expect(typeof result.sentAt).toBe('string');
+
+            await invoices.send(context, invoice.id, {bcc: false, to: 'other@example.com'});
+            expect(sent.at(-1)).toMatchObject({bcc: null, to: 'other@example.com'});
+            expect((await invoices.get(context, invoice.id)).sentTo).toBe('other@example.com');
+
+            await invoices.remind(context, invoice.id, {});
+            expect(sent.at(-1)?.bcc).toBe('office@example.com');
+            expect((await invoices.get(context, invoice.id)).sentTo).toBe('other@example.com');
+
+            await tenants.updateSettings(context, {invoiceBccSender: false});
+            await invoices.send(context, invoice.id, {});
+            expect(sent.at(-1)?.bcc).toBeNull();
+
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await createMcpServer({...context, via: 'mcp'}).connect(serverTransport);
+            const client = new Client({name: 'test', version: '1.0.0'});
+            await client.connect(clientTransport);
+            const call = await client.callTool({arguments: {bcc: true, id: invoice.id}, name: 'send_invoice'});
+            expect(call.isError).not.toBe(true);
+            expect(sent.at(-1)?.bcc).toBe('office@example.com');
+            await client.close();
+
+            const cancellation = await invoices.cancel(context, invoice.id);
+            expect(cancellation.sentAt).toBeNull();
+            expect(cancellation.sentTo).toBeNull();
+        }
+        finally {
+            spy.mockRestore();
+            await new TenantService().updateSettings(context, {invoiceBccSender: true});
+        }
     });
 
     it('enforces read-only tokens and tenant isolation', async () => {

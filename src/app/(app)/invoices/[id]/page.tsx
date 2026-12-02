@@ -5,6 +5,7 @@ import InvoiceService from '@/server/invoice/InvoiceService';
 import MailService from '@/server/mail/MailService';
 import pageMetadata from '@/server/page/pageMetadata';
 import requireSession from '@/server/page/requireSession';
+import TenantService from '@/server/tenant/TenantService';
 
 export const generateMetadata = () => pageMetadata('nav.invoices');
 
@@ -17,5 +18,12 @@ export default async function InvoicePage({params}: { params: Promise<{ id: stri
         }
         throw error;
     });
-    return <InvoiceView invoice={invoice as Parameters<typeof InvoiceView>[0]['invoice']} mailEnabled={MailService.isEnabled()}/>;
+    const settings = await new TenantService().getSettings(session.context);
+    return (
+        <InvoiceView
+            invoice={invoice as Parameters<typeof InvoiceView>[0]['invoice']}
+            mailEnabled={MailService.isEnabled()}
+            senderCopy={{address: typeof settings.email === 'string' ? settings.email : null, enabled: settings.invoiceBccSender === true}}
+        />
+    );
 }

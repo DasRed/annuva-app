@@ -91,6 +91,12 @@ function entityTools(name: EntityName): McpTool[] {
  */
 export default function buildMcpTools(): McpTool[] {
     const invoices = new InvoiceService();
+    const sendInput = z.object({
+        bcc:     z.boolean().optional().describe('Send a blind copy to the company e-mail; omitted = setting invoiceBccSender.'),
+        id:      z.uuid(),
+        message: z.string().optional(),
+        to:      z.email().optional(),
+    });
     const invoiceAction = (name: string, description: string, run: (context: Parameters<McpTool['handler']>[0], args: Record<string, any>) => Promise<unknown>, schema: z.ZodObject = idInput): McpTool => ({
         description,
         handler:     run,
@@ -156,10 +162,10 @@ export default function buildMcpTools(): McpTool[] {
                       z.object({id: z.uuid(), paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()})),
         invoiceAction('reopen_invoice', 'Set a paid invoice back to open.', (context, args) => invoices.reopen(context, args.id)),
         invoiceAction('cancel_invoice', 'Cancel an issued invoice by creating a cancellation invoice.', (context, args) => invoices.cancel(context, args.id)),
-        invoiceAction('send_invoice', 'Send an issued invoice by e-mail (PDF attached).', (context, args) => invoices.send(context, args.id, {message: args.message, to: args.to}),
-                      z.object({id: z.uuid(), message: z.string().optional(), to: z.email().optional()})),
-        invoiceAction('remind_invoice', 'Send a payment reminder for an open invoice.', (context, args) => invoices.remind(context, args.id, {message: args.message, to: args.to}),
-                      z.object({id: z.uuid(), message: z.string().optional(), to: z.email().optional()})),
+        invoiceAction('send_invoice', 'Send an issued invoice by e-mail (PDF attached). Records sentAt/sentTo on the invoice. bcc: blind copy to the company e-mail from the settings; omitted = setting invoiceBccSender.',
+                      (context, args) => invoices.send(context, args.id, {bcc: args.bcc, message: args.message, to: args.to}), sendInput),
+        invoiceAction('remind_invoice', 'Send a payment reminder for an open invoice. bcc: blind copy to the company e-mail from the settings; omitted = setting invoiceBccSender.',
+                      (context, args) => invoices.remind(context, args.id, {bcc: args.bcc, message: args.message, to: args.to}), sendInput),
         {
             description: 'Recurring billing run: create draft invoices from due recurring charges (grouped by recipient). Use dryRun to preview.',
             handler:     (context, args) => new BillingService().run(context, args),
@@ -199,7 +205,7 @@ export default function buildMcpTools(): McpTool[] {
         },
         {
             adminOnly:   true,
-            description: 'Update business settings (admins only).',
+            description: 'Update business settings (admins only), e.g. invoiceBccSender: send a blind copy of invoice e-mails to the company e-mail.',
             handler:     (context, args) => new TenantService().updateSettings(context, args),
             inputSchema: z.object({}).catchall(z.unknown()),
             name:        'update_settings',

@@ -15,6 +15,7 @@ export default interface TenantTable {
     houseNumber: string | null;
     iban: string | null;
     id: string;
+    invoiceBccSender: number;
     invoiceNumberFormat: string;
     locale: string;
     name: string;

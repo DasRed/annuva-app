@@ -22,6 +22,8 @@ const invoices: EntityDefinition = {
         {name: 'paidAt', readOnly: true, type: 'date'},
         {default: 'de', name: 'language', options: ['de', 'en'], required: true, type: 'enum'},
         {name: 'notes', type: 'text'},
+        {name: 'sentAt', readOnly: true, type: 'datetime'},
+        {max: 255, name: 'sentTo', readOnly: true, type: 'email'},
         {name: 'reminderLevel', readOnly: true, type: 'integer'},
         {name: 'cancelsInvoiceId', readOnly: true, relation: 'invoices', type: 'relation'},
         {name: 'fileId', readOnly: true, type: 'file'},

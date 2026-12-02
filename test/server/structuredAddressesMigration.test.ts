@@ -73,7 +73,7 @@ describe('migration 0003_structured_addresses', () => {
     });
 
     it('joins the fields again when migrating down', async () => {
-        expect((await migrator.migrateDown()).error).toBeUndefined();
+        expect((await migrator.migrateTo('0002_signature_and_two_factor')).error).toBeUndefined();
         expect((await db.selectFrom('tenants').select('address').executeTakeFirst())?.address).toBe('Carl-Thiemann-Straße 10\n85256 Vierkirchen');
         expect((await db.selectFrom('partners').select('billingAddress').executeTakeFirst())?.billingAddress)
             .toBe('Die Signatur\nPhilipp Schilli\nMeisenstraße 1B\n85368 Moosburg an der Isar');

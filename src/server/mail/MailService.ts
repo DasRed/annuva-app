@@ -33,12 +33,13 @@ export default class MailService {
         const name = mail.fromName === undefined ? config.appName : `${mail.fromName} via ${config.appName}`;
         await state.transporter.sendMail({
             attachments: mail.attachments,
+            bcc:         mail.bcc ?? undefined,
             from:        {address, name},
             replyTo:     mail.replyTo ?? undefined,
             subject:     mail.subject,
             text:        mail.text,
             to:          mail.to,
         });
-        logger.info(`Mail sent to ${mail.to}: ${mail.subject}`);
+        logger.info(`Mail sent to ${mail.to}${mail.bcc ? ` (bcc ${mail.bcc})` : ''}: ${mail.subject}`);
     }
 }

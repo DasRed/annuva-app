@@ -35,9 +35,11 @@ const cents = (value: unknown) => Math.round(Number(value) * 100);
 /**
  * Invoice detail with the actions allowed in its status and a PDF preview.
  */
-export default function InvoiceView({invoice, mailEnabled}: {
+export default function InvoiceView({invoice, mailEnabled, senderCopy}: {
     invoice: EntityRecord & { lines: { customerId: string; description: string; id: string; quantity: number; taxRate: number; unitPrice: number }[] };
     mailEnabled: boolean;
+    /** Company e-mail from the settings and whether it gets a blind copy by default. */
+    senderCopy: { address: string | null; enabled: boolean };
 }) {
     const {date, money, number, t, td} = useI18n();
     const router = useRouter();
@@ -49,6 +51,7 @@ export default function InvoiceView({invoice, mailEnabled}: {
     const [actionDate, setActionDate] = useState(() => new Date().toISOString().slice(0, 10));
     const [mailTo, setMailTo] = useState('');
     const [message, setMessage] = useState('');
+    const [bcc, setBcc] = useState(senderCopy.enabled);
 
     const status = String(invoice.status);
     const today = useToday();
@@ -132,6 +135,12 @@ export default function InvoiceView({invoice, mailEnabled}: {
                             <div><dt className="text-text-muted">{status === 'to_issue' ? t('invoice.plannedDate') : t('field.invoices.dueDate')}</dt><dd className="tabular">{date(invoice.dueDate as string | null)}</dd></div>
                             <div><dt className="text-text-muted">{t('pdf.servicePeriod')}</dt><dd className="tabular">{invoice.serviceDateFrom === null ? '–' : `${date(invoice.serviceDateFrom as string)}${invoice.serviceDateTo !== null ? ` – ${date(invoice.serviceDateTo as string)}` : ''}`}</dd></div>
                             <div><dt className="text-text-muted">{t('field.invoices.paidAt')}</dt><dd className="tabular">{date(invoice.paidAt as string | null)}</dd></div>
+                            {status !== 'to_issue' ? (
+                                <div>
+                                    <dt className="text-text-muted">{t('invoice.sent')}</dt>
+                                    <dd>{typeof invoice.sentAt === 'string' ? <><span className="tabular">{date(invoice.sentAt, true)}</span> · {String(invoice.sentTo ?? '')}</> : t('invoice.notSent')}</dd>
+                                </div>
+                            ) : null}
                             {Number(invoice.reminderLevel) > 0 ? <div><dt className="text-text-muted">{t('field.invoices.reminderLevel')}</dt><dd>{String(invoice.reminderLevel)}</dd></div> : null}
                             {invoice.cancelsInvoiceId !== null ? <div><dt className="text-text-muted">{t('invoice.cancels')}</dt><dd><Link className="text-accent hover:underline" href={`/invoices/${String(invoice.cancelsInvoiceId)}`}>{t('invoice.original')}</Link></dd></div> : null}
                             {invoice.notes !== null ? <div className="sm:col-span-2"><dt className="text-text-muted">{t('field.invoices.notes')}</dt><dd className="whitespace-pre-line">{String(invoice.notes)}</dd></div> : null}
@@ -197,7 +206,11 @@ export default function InvoiceView({invoice, mailEnabled}: {
                                     void action('pay', {paidAt: actionDate});
                                 }
                                 else if (dialog !== null) {
-                                    void action(dialog, {message: message === '' ? undefined : message, to: mailTo === '' ? undefined : mailTo});
+                                    void action(dialog, {
+                                        bcc:     senderCopy.address === null ? undefined : bcc,
+                                        message: message === '' ? undefined : message,
+                                        to:      mailTo === '' ? undefined : mailTo,
+                                    });
                                 }
                             }}
                         >
@@ -221,6 +234,12 @@ export default function InvoiceView({invoice, mailEnabled}: {
                         <FormField label={t('invoice.message')} htmlFor="invoice-message" hint={t('invoice.messageHint')}>
                             <textarea id="invoice-message" rows={6} className={inputClass} value={message} onChange={(event) => setMessage(event.target.value)}/>
                         </FormField>
+                        {senderCopy.address !== null ? (
+                            <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                <input type="checkbox" className="size-4 accent-accent" checked={bcc} onChange={(event) => setBcc(event.target.checked)}/>
+                                {t('invoice.bcc', {address: senderCopy.address})}
+                            </label>
+                        ) : null}
                         <p className="text-xs text-text-muted">{td('invoice.mailNote')}</p>
                     </div>
                 )}

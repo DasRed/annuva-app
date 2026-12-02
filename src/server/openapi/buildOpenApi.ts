@@ -130,13 +130,21 @@ export default function buildOpenApi(baseUrl: string): Json {
         delete: {parameters: [idParam], responses: {204: {description: 'Deleted'}, ...errors}, summary: 'Delete draft invoice', tags: ['invoices']},
         patch:  {parameters: [idParam], requestBody: {required: true, ...json(jsonSchema(invoiceInputSchema.partial()))}, responses: {...ok(ref('Invoice')), ...errors}, summary: 'Update draft invoice', tags: ['invoices']},
     };
+    const sendBody: Json = {
+        properties: {
+            bcc:     {description: 'Blind copy to the company e-mail from the settings. Omitted: setting invoiceBccSender.', type: 'boolean'},
+            message: {type: 'string'},
+            to:      {format: 'email', type: 'string'},
+        },
+        type:       'object',
+    };
     for (const [action, summary, body] of [
         ['issue', 'Issue invoice (number, PDF)', {properties: {date: {format: 'date', type: 'string'}}, type: 'object'}],
         ['pay', 'Mark as paid', {properties: {paidAt: {format: 'date', type: 'string'}}, type: 'object'}],
         ['reopen', 'Paid → open', {type: 'object'}],
         ['cancel', 'Cancel via cancellation invoice', {type: 'object'}],
-        ['send', 'Send by e-mail', {properties: {message: {type: 'string'}, to: {format: 'email', type: 'string'}}, type: 'object'}],
-        ['remind', 'Send payment reminder', {properties: {message: {type: 'string'}, to: {format: 'email', type: 'string'}}, type: 'object'}],
+        ['send', 'Send by e-mail (records sentAt/sentTo)', sendBody],
+        ['remind', 'Send payment reminder', sendBody],
     ] as [string, string, Json][]) {
         paths[`/api/v1/invoices/{id}/${action}`] = {post: {parameters: [idParam], requestBody: json(body), responses: {...ok(ref('Invoice')), ...errors}, summary, tags: ['invoices']}};
     }
