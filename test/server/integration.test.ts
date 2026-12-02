@@ -145,9 +145,15 @@ describe('services with SQLite', () => {
             const invoices = new InvoiceService();
             const invoice = await invoices.create(context, {customerId: customer.id, description: 'Hosting', lines: [{description: 'Hosting', unitPrice: 60}]});
             expect(invoice.sentAt).toBeNull();
+            expect(await invoices.mailDefaults(context, invoice.id)).toBeNull();
             await invoices.issue(context, invoice.id, {date: '2026-04-01'});
+            const defaults = await invoices.mailDefaults(context, invoice.id);
+            expect(defaults?.recipient).toBe('bcc@example.com');
+            expect(defaults?.send).toContain('Rechnung RE-2026-');
+            expect(defaults?.remind).toContain('Zahlungseingang');
 
             const result = await invoices.send(context, invoice.id, {});
+            expect(sent.at(-1)?.text).toBe(defaults?.send);
             expect(sent.at(-1)).toMatchObject({bcc: 'office@example.com', to: 'bcc@example.com'});
             expect(result.sentTo).toBe('bcc@example.com');
             expect(typeof result.sentAt).toBe('string');

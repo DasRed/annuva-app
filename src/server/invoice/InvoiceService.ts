@@ -14,6 +14,7 @@ import ApiError from '@/server/error/ApiError';
 import readStoredFile from '@/server/file/readStoredFile';
 import storeFile from '@/server/file/storeFile';
 import addDays from '@/server/invoice/addDays';
+import buildInvoiceMail from '@/server/invoice/buildInvoiceMail';
 import buildInvoiceSnapshot from '@/server/invoice/buildInvoiceSnapshot';
 import calculateTotals from '@/server/invoice/calculateTotals';
 import formatInvoiceNumber from '@/server/invoice/formatInvoiceNumber';
@@ -200,6 +201,23 @@ export default class InvoiceService {
         return this.entity.list(context, query);
     }
 
+    /**
+     * What is used when sending without a recipient or message: the e-mail of the recipient and the
+     * standard texts for the invoice and for the next reminder. Null for drafts.
+     */
+    async mailDefaults(context: AuthContext, id: string): Promise<{ recipient: string | null; remind: string; send: string } | null> {
+        const invoice = await this.getRow(context, id);
+        if (invoice.snapshot === null) {
+            return null;
+        }
+        const snapshot = JSON.parse(invoice.snapshot) as InvoiceSnapshot;
+        return {
+            recipient: snapshot.recipient.email,
+            remind:    buildInvoiceMail(snapshot, Number(invoice.reminderLevel) + 1).text,
+            send:      buildInvoiceMail(snapshot, 0).text,
+        };
+    }
+
     async markPaid(context: AuthContext, id: string, input: unknown): Promise<EntityRecord> {
         assertWrite(context);
         const data = parseInput(paidSchema, input);
@@ -374,18 +392,7 @@ export default class InvoiceService {
         const sendCopy = data.bcc ?? Number(tenant.invoiceBccSender) === 1;
         const bcc = sendCopy && tenant.email !== null && tenant.email.toLowerCase() !== to.toLowerCase() ? tenant.email : null;
         const {content, filename} = await this.pdf(context, invoice.id);
-        const german = snapshot.language === 'de';
-        const amount = new Intl.NumberFormat(snapshot.locale, {currency: snapshot.currency, style: 'currency'}).format(snapshot.gross / 100);
-        const subject = reminderLevel > 0
-                        ? (german ? `Zahlungserinnerung: Rechnung ${snapshot.number}` : `Payment reminder: invoice ${snapshot.number}`)
-                        : (german ? `Rechnung ${snapshot.number}` : `Invoice ${snapshot.number}`);
-        const defaultText = reminderLevel > 0
-                            ? (german
-                               ? `Guten Tag,\n\nzu unserer Rechnung ${snapshot.number} über ${amount} konnten wir noch keinen Zahlungseingang feststellen. Wir bitten um Begleichung. Sollte sich die Zahlung überschnitten haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nMit freundlichen Grüßen\n${snapshot.tenant.companyName}`
-                               : `Hello,\n\nwe have not yet received payment for invoice ${snapshot.number} (${amount}). Please settle the amount at your earliest convenience. If you have already paid, please disregard this message.\n\nKind regards\n${snapshot.tenant.companyName}`)
-                            : (german
-                               ? `Guten Tag,\n\nanbei erhalten Sie die Rechnung ${snapshot.number} über ${amount}.\n\nMit freundlichen Grüßen\n${snapshot.tenant.companyName}`
-                               : `Hello,\n\nplease find attached invoice ${snapshot.number} (${amount}).\n\nKind regards\n${snapshot.tenant.companyName}`);
+        const {subject, text: defaultText} = buildInvoiceMail(snapshot, reminderLevel);
         await new MailService().send({
             attachments: [{content, contentType: 'application/pdf', filename}],
             bcc,

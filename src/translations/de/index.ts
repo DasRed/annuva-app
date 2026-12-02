@@ -4,6 +4,7 @@ import business from '@/translations/de/business';
 import common from '@/translations/de/common';
 import dashboard from '@/translations/de/dashboard';
 import entity from '@/translations/de/entity';
+import mail from '@/translations/de/mail';
 import nav from '@/translations/de/nav';
 import pdf from '@/translations/de/pdf';
 import security from '@/translations/de/security';
@@ -17,6 +18,7 @@ const de: Record<keyof typeof en, string> = {
     ...common,
     ...dashboard,
     ...entity,
+    ...mail,
     ...nav,
     ...pdf,
     ...security,

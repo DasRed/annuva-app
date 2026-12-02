@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import getDictionary from '@/i18n/getDictionary';
+import translate from '@/i18n/translate';
 import createSession from '@/server/auth/createSession';
 import loginRateLimit from '@/server/auth/loginRateLimit';
 import getConfig from '@/server/config/getConfig';
@@ -112,12 +114,10 @@ export default class AuthService {
             id:        hashToken(token),
             userId:    user.id,
         }).execute();
-        const german = user.locale === 'de';
+        const dictionary = getDictionary(user.locale === 'de' ? 'de' : 'en');
         await new MailService().send({
-            subject: german ? 'Passwort zurücksetzen' : 'Reset your password',
-            text:    german
-                     ? `Hallo ${user.name},\n\nüber diesen Link setzt du dein Passwort zurück (2 Stunden gültig):\n${baseUrl}/password-reset?token=${token}\n\nWenn du das nicht angefordert hast, ignoriere diese E-Mail.`
-                     : `Hello ${user.name},\n\nuse this link to reset your password (valid for 2 hours):\n${baseUrl}/password-reset?token=${token}\n\nIf you did not request this, ignore this e-mail.`,
+            subject: translate(dictionary, 'mail.passwordReset.subject'),
+            text:    translate(dictionary, 'mail.passwordReset.text', {link: `${baseUrl}/password-reset?token=${token}`, name: user.name}),
             to:      user.email,
         });
     }

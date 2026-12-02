@@ -4,6 +4,7 @@ import business from '@/translations/en/business';
 import common from '@/translations/en/common';
 import dashboard from '@/translations/en/dashboard';
 import entity from '@/translations/en/entity';
+import mail from '@/translations/en/mail';
 import nav from '@/translations/en/nav';
 import pdf from '@/translations/en/pdf';
 import security from '@/translations/en/security';
@@ -19,6 +20,7 @@ const en = {
     ...common,
     ...dashboard,
     ...entity,
+    ...mail,
     ...nav,
     ...pdf,
     ...security,

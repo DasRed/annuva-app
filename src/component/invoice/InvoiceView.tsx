@@ -35,8 +35,10 @@ const cents = (value: unknown) => Math.round(Number(value) * 100);
 /**
  * Invoice detail with the actions allowed in its status and a PDF preview.
  */
-export default function InvoiceView({invoice, mailEnabled, senderCopy}: {
+export default function InvoiceView({invoice, mailDefaults, mailEnabled, senderCopy}: {
     invoice: EntityRecord & { lines: { customerId: string; description: string; id: string; quantity: number; taxRate: number; unitPrice: number }[] };
+    /** Recipient and standard texts used when the fields stay empty; null for drafts. */
+    mailDefaults: { recipient: string | null; remind: string; send: string } | null;
     mailEnabled: boolean;
     /** Company e-mail from the settings and whether it gets a blind copy by default. */
     senderCopy: { address: string | null; enabled: boolean };
@@ -56,6 +58,12 @@ export default function InvoiceView({invoice, mailEnabled, senderCopy}: {
     const status = String(invoice.status);
     const today = useToday();
     const overdue = status === 'open' && typeof invoice.dueDate === 'string' && invoice.dueDate < today;
+    const openMail = (kind: 'remind' | 'send') => {
+        setMailTo('');
+        setMessage(mailDefaults?.[kind] ?? '');
+        setBcc(senderCopy.enabled);
+        setDialog(kind);
+    };
     const action = async (name: string, body?: unknown) => {
         setBusy(name);
         setError(null);
@@ -108,8 +116,8 @@ export default function InvoiceView({invoice, mailEnabled, senderCopy}: {
                             </>
                         ) : null}
                         {status !== 'to_issue' ? <Button href={`/api/v1/invoices/${invoice.id}/pdf?download=true`} icon={<IconDownload size={18} stroke={1.75}/>}>{t('invoice.download')}</Button> : null}
-                        {status !== 'to_issue' && mailEnabled ? <Button icon={<IconMail size={18} stroke={1.75}/>} onClick={() => setDialog('send')}>{t('invoice.send')}</Button> : null}
-                        {status === 'open' && mailEnabled ? <Button icon={<IconBellRinging size={18} stroke={1.75}/>} onClick={() => setDialog('remind')}>{t('invoice.remind')}</Button> : null}
+                        {status !== 'to_issue' && mailEnabled ? <Button icon={<IconMail size={18} stroke={1.75}/>} onClick={() => openMail('send')}>{t('invoice.send')}</Button> : null}
+                        {status === 'open' && mailEnabled ? <Button icon={<IconBellRinging size={18} stroke={1.75}/>} onClick={() => openMail('remind')}>{t('invoice.remind')}</Button> : null}
                         {status === 'paid' && invoice.cancelsInvoiceId === null ? (
                             <Button icon={<IconArrowBackUp size={18} stroke={1.75}/>} loading={busy === 'reopen'} onClick={() => action('reopen')}>{t('invoice.reopen')}</Button>
                         ) : null}
@@ -229,7 +237,14 @@ export default function InvoiceView({invoice, mailEnabled, senderCopy}: {
                 ) : (
                     <div className="flex flex-col gap-4">
                         <FormField label={t('invoice.mailTo')} htmlFor="invoice-mail-to" hint={t('invoice.mailToHint')}>
-                            <input id="invoice-mail-to" type="email" className={inputClass} value={mailTo} onChange={(event) => setMailTo(event.target.value)}/>
+                            <input
+                                id="invoice-mail-to"
+                                type="email"
+                                className={inputClass}
+                                placeholder={mailDefaults?.recipient ?? undefined}
+                                value={mailTo}
+                                onChange={(event) => setMailTo(event.target.value)}
+                            />
                         </FormField>
                         <FormField label={t('invoice.message')} htmlFor="invoice-message" hint={t('invoice.messageHint')}>
                             <textarea id="invoice-message" rows={6} className={inputClass} value={message} onChange={(event) => setMessage(event.target.value)}/>
