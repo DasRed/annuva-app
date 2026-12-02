@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/DasRed/annuva-app/compare/v2.2.0...v2.3.0) (2026-12-02)
+
+### Features
+
+* better invoice email dialog handling ([78a0c82](https://github.com/DasRed/annuva-app/commit/78a0c82e6564b25f0f5001812224c6671d27eab2))
+
 ## [2.2.0](https://github.com/DasRed/annuva-app/compare/v2.1.3...v2.2.0) (2026-12-02)
 
 ### Features
