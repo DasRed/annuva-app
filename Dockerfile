@@ -10,10 +10,9 @@ ENV DATA_DIR=/var/www/data
 WORKDIR /var/www
 
 # The app is built in CI (npm run build, output: standalone). The standalone output contains the
-# traced node_modules; there are no native modules (SQLite uses the built-in node:sqlite).
+# traced node_modules (there are no native modules, SQLite uses the built-in node:sqlite); the CI adds
+# .next/static and public (standalone: true in ci.yml).
 COPY ./.next/standalone /var/www
-COPY ./.next/static /var/www/.next/static
-COPY ./public /var/www/public
 # package.json is copied last: Semantic Release bumps the version after the build.
 COPY ./package.json /var/www/package.json
 

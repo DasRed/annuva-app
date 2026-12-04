@@ -23,6 +23,7 @@ jobs:
       homeassistant-webhook-url: ${{ secrets.HOMEASSISTANT_WEBHOOK_URL }}
     with:
       environment: chronos
+      standalone: true
 
   # The reusable pipeline deploys a single container only, so the demo instance is updated here.
   # Runs only when the pipeline created a release and published a new image.
