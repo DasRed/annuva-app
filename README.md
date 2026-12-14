@@ -12,6 +12,11 @@ aside?*
 - Bilingual UI (English, German), light and dark theme, works on every screen size
 - REST API with personal bearer tokens and a built-in MCP server for AI assistants
 
+**[Website](https://www.annuva.de/en) · [Documentation](https://www.annuva.de/en/docs) ·
+[Live demo](https://demo.annuva.de) · [Changelog](https://www.annuva.de/en/changelog)**
+
+German: [Website](https://www.annuva.de/de) · [Dokumentation](https://www.annuva.de/de/doku)
+
 ---
 
 ## Contents
