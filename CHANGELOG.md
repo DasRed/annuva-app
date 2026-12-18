@@ -1,3 +1,9 @@
+## [2.3.3](https://github.com/DasRed/annuva-app/compare/v2.3.2...v2.3.3) (2026-12-18)
+
+### Bug Fixes
+
+* layout fixes ([88f4323](https://github.com/DasRed/annuva-app/commit/88f43230d2779effe7b369abaf9d04a540b8ce5f))
+
 ## [2.3.2](https://github.com/DasRed/annuva-app/compare/v2.3.1...v2.3.2) (2026-12-14)
 
 ### Bug Fixes
