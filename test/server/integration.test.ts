@@ -322,7 +322,7 @@ describe('services with SQLite', () => {
             expect(single).toMatchObject({recipient: 'angebot@example.com', replyTo: 'office@example.com', subject: 'Angebot AN-2023-001'});
             expect(single.text).toContain('das Angebot AN-2023-001 „Website“');
 
-            const result = await service.send(context, {ids: [first.id, second.id]});
+            const result = await service.send(context, {ids: [second.id, first.id]});
             expect(sent).toHaveLength(1);
             expect(sent[0]).toMatchObject({bcc: 'office@example.com', replyTo: 'office@example.com', subject: 'Angebote AN-2023-001 und AN-2023-002', to: 'angebot@example.com'});
             expect(sent[0].text).toContain('die folgenden Angebote');

@@ -124,8 +124,8 @@ export default class OfferService {
     }
 
     /**
-     * The offers in the given order. They must belong to one customer – nobody may receive the offers
-     * of someone else – and must not be decided on.
+     * The offers sorted by number, for subject, text and attachments alike. They must belong to one
+     * customer – nobody may receive the offers of someone else – and must not be decided on.
      */
     private async sendableRows(context: AuthContext, ids: readonly string[]): Promise<Row[]> {
         const offers: Row[] = await Promise.all([...new Set(ids)].map((id) => this.entity.getRow(context, id)));
@@ -136,7 +136,7 @@ export default class OfferService {
         if (decided.length > 0) {
             throw ApiError.conflict('invalid_status', 'Accepted and rejected offers cannot be sent.', {ids: decided.map(({id}) => id)});
         }
-        return offers;
+        return offers.toSorted((first, second) => String(first.number).localeCompare(String(second.number), 'en', {numeric: true}));
     }
 
     /**

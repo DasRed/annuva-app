@@ -10,6 +10,8 @@ const state: { transporter: Transporter | null } = {transporter: null};
 /**
  * All e-mails are sent by the system through the SMTP server from the environment. Tenants do not
  * configure anything: the sender shows "<company> via <app>", replies go to the tenant address.
+ * With attachments the text ends with an empty line: mail programs like Apple Mail show attachments
+ * right behind the last character, which would be next to the name in the closing.
  */
 export default class MailService {
     static isEnabled(): boolean {
@@ -37,7 +39,7 @@ export default class MailService {
             from:        {address, name},
             replyTo:     mail.replyTo ?? undefined,
             subject:     mail.subject,
-            text:        mail.text,
+            text:        (mail.attachments?.length ?? 0) > 0 ? `${mail.text.trimEnd()}\n\n` : mail.text,
             to:          mail.to,
         });
         logger.info(`Mail sent to ${mail.to}${mail.bcc ? ` (bcc ${mail.bcc})` : ''}: ${mail.subject}`);

@@ -46,7 +46,7 @@ export default function OfferSendDialog({offers, onClose, onSent}: {
                 setError(exception instanceof ApiClientError ? exception.message : t('common.error'));
             }
         };
-        apiFetch<ListResult>(`/api/v1/offers?${new URLSearchParams({customerId, limit: '1000', order: 'desc', sort: 'date'}).toString()}`)
+        apiFetch<ListResult>(`/api/v1/offers?${new URLSearchParams({customerId, limit: '1000', order: 'asc', sort: 'number'}).toString()}`)
             .then(({items}) => {
                 if (active) {
                     setAvailable(items.filter(({status}) => isOfferSendable(status)));
