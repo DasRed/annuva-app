@@ -1,8 +1,8 @@
 /**
- * Renders a sample invoice for the given template values and returns it as object URL.
+ * Renders unsaved values as PDF through a preview endpoint and returns it as object URL.
  */
-export default async function fetchTemplatePreview(values: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
-    const response = await fetch('/api/v1/invoice-templates/preview', {
+export default async function fetchPdfPreview(endpoint: string, values: Record<string, unknown>, signal?: AbortSignal): Promise<string> {
+    const response = await fetch(endpoint, {
         body:        JSON.stringify(values),
         credentials: 'same-origin',
         headers:     {'Content-Type': 'application/json'},

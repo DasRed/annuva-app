@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import countryCodes from '@/address/countryCodes';
 import type FieldDefinition from '@/entity/FieldDefinition';
+import positionSchema from '@/entity/positionSchema';
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,6 +34,8 @@ function fieldSchema(field: FieldDefinition): z.ZodType {
             }
             return schema;
         }
+        case 'lines':
+            return z.array(positionSchema).max(200);
         case 'month':
             return z.number().int().min(1).max(12);
         case 'money':
@@ -43,6 +46,7 @@ function fieldSchema(field: FieldDefinition): z.ZodType {
             return z.number().int().min(1900).max(2999);
         case 'string':
             return z.string().trim().max(field.max ?? 255);
+        case 'markdown':
         case 'text':
             return z.string().max(65_535);
     }
@@ -68,7 +72,7 @@ export default function buildSchema(fields: readonly FieldDefinition[], mode: 'c
         if (mode === 'update' || field.required !== true || field.default !== undefined) {
             schema = schema.optional();
         }
-        shape[field.name] = schema.describe(field.name);
+        shape[field.name] = schema.describe(field.description ?? field.name);
     }
     return z.object(shape).strict();
 }

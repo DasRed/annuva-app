@@ -10,6 +10,8 @@ export default interface FieldDefinition {
     accept?: string;
     /** Default value for new records. */
     default?: boolean | number | string | null;
+    /** Explains the field in the OpenAPI document and the MCP tools (default: the field name). */
+    description?: string;
     /** Visual group in forms: the first field of a group gets a heading ("group.<entity>.<group>"). */
     group?: string;
     /** Show the field in list tables. */
@@ -26,6 +28,8 @@ export default interface FieldDefinition {
     /** Target entity of a relation field. */
     relation?: EntityName;
     required?: boolean;
+    /** Height of the text area of text and markdown fields. */
+    rows?: number;
     type: FieldType;
     /** Only show (and send) the field in forms when another field has one of the given values. */
     visibleWhen?: {

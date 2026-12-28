@@ -4,6 +4,7 @@ import countryCodes from '@/address/countryCodes';
 import countryName from '@/address/countryName';
 import FileField from '@/component/entity/FileField';
 import RelationSelect from '@/component/entity/RelationSelect';
+import LinesInput from '@/component/offer/LinesInput';
 import inputClass from '@/component/ui/inputClass';
 import type EntityName from '@/entity/EntityName';
 import type FieldDefinition from '@/entity/FieldDefinition';
@@ -47,7 +48,7 @@ export default function FieldInput({entity, field, id, invalid, onChange, value}
                         type="color"
                         aria-label={td(`field.${entity}.${field.name}`, field.name)}
                         className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
-                        value={/^#[\da-f]{6}$/i.test(value) ? value : '#000000'}
+                        value={[value, placeholder ?? ''].find((color) => /^#[\da-f]{6}$/i.test(color)) ?? '#ffffff'}
                         onChange={(event) => onChange(event.target.value)}
                     />
                     <input type="text" maxLength={7} spellCheck={false} {...common} className={`${inputClass} font-mono`}/>
@@ -78,6 +79,10 @@ export default function FieldInput({entity, field, id, invalid, onChange, value}
         case 'integer':
         case 'year':
             return <input type="number" inputMode="numeric" step={1} min={field.min} max={field.type === 'integer' ? field.max : undefined} {...common}/>;
+        case 'lines':
+            return <LinesInput id={id} invalid={invalid} value={value} onChange={onChange}/>;
+        case 'markdown':
+            return <textarea rows={field.rows ?? 6} {...common} className={`${inputClass} font-mono text-sm`}/>;
         case 'month':
             return (
                 <select {...common}>
@@ -102,7 +107,7 @@ export default function FieldInput({entity, field, id, invalid, onChange, value}
         case 'relation':
             return <RelationSelect id={id} relation={field.relation!} value={value} onChange={onChange} invalid={invalid} required={field.required}/>;
         case 'text':
-            return <textarea rows={3} {...common}/>;
+            return <textarea rows={field.rows ?? 3} {...common}/>;
         case 'datetime':
             return <input type="text" disabled {...common}/>;
         default:

@@ -24,6 +24,9 @@ import useI18n from '@/i18n/useI18n';
  * loses focus, each with its own status next to the label.
  */
 const SAVE_ON_CHANGE: readonly string[] = ['boolean', 'date', 'enum', 'file', 'relation'];
+const FULL_WIDTH: readonly string[] = ['lines', 'markdown', 'text'];
+/** The colour picker reports every movement and – depending on the browser – never gets the focus. */
+const COLOR_SAVE_DELAY_MS = 500;
 
 export default function EntityForm({autoSave, columns = 2, defaults = {}, entity, fields, formId, hidden = [], initial, onSubmit, onValuesChange, sections}: {
     /** Save every field on its own instead of submitting the whole form. */
@@ -50,6 +53,7 @@ export default function EntityForm({autoSave, columns = 2, defaults = {}, entity
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [error, setError] = useState<string | null>(null);
     const {saveField, states} = useAutoSave(autoSave ?? (async () => undefined), t('common.error'));
+    const colorTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const saved = useRef<Record<string, string>>({...values});
 
     useEffect(() => {
@@ -65,6 +69,9 @@ export default function EntityForm({autoSave, columns = 2, defaults = {}, entity
             delete saved.current[field.name];
         }
     };
+
+    /** Error of the field itself or of an entry inside, e.g. "lines.0.description". */
+    const fieldError = (name: string): string | undefined => errors[name] ?? Object.entries(errors).find(([key]) => key.startsWith(`${name}.`))?.[1];
 
     const visible = (field: FieldDefinition) => !hidden.includes(field.name)
                                                  && (field.visibleWhen === undefined || field.visibleWhen.values.includes(values[field.visibleWhen.field]));
@@ -114,14 +121,15 @@ export default function EntityForm({autoSave, columns = 2, defaults = {}, entity
                             htmlFor={id}
                             label={td(`field.${entity}.${field.name}`, humanize(field.name))}
                             required={field.required === true && field.type !== 'boolean'}
-                            error={states[field.name]?.status === 'error' ? states[field.name].message : errors[field.name]}
+                            error={states[field.name]?.status === 'error' ? states[field.name].message : fieldError(field.name)}
                             status={autoSave === undefined ? undefined : <SaveIndicator state={states[field.name]}/>}
                             hint={td(`hint.${entity}.${field.name}`, '') || undefined}
-                            className={field.type === 'text' ? 'sm:col-span-full' : ''}
+                            className={FULL_WIDTH.includes(field.type) ? 'sm:col-span-full' : ''}
                         >
                             <div
                                 className="contents"
                                 onBlur={(event) => {
+                                    clearTimeout(colorTimers.current[field.name]);
                                     if (!SAVE_ON_CHANGE.includes(field.type) && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
                                         void commit(field, values[field.name] ?? '');
                                     }
@@ -131,12 +139,16 @@ export default function EntityForm({autoSave, columns = 2, defaults = {}, entity
                                     entity={entity}
                                     field={field}
                                     id={id}
-                                    invalid={errors[field.name] !== undefined || states[field.name]?.status === 'error'}
+                                    invalid={fieldError(field.name) !== undefined || states[field.name]?.status === 'error'}
                                     value={values[field.name] ?? ''}
                                     onChange={(value) => {
                                         setValues((current) => ({...current, [field.name]: value}));
                                         if (SAVE_ON_CHANGE.includes(field.type)) {
                                             void commit(field, value);
+                                        }
+                                        if (field.type === 'color' && /^#[\da-f]{6}$/i.test(value)) {
+                                            clearTimeout(colorTimers.current[field.name]);
+                                            colorTimers.current[field.name] = setTimeout(() => void commit(field, value), COLOR_SAVE_DELAY_MS);
                                         }
                                     }}
                                 />

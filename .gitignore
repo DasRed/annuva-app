@@ -3,6 +3,7 @@
 /out
 /coverage
 /data
+.idea
 *.tsbuildinfo
 next-env.d.ts
 

@@ -68,8 +68,11 @@ export default class TenantService {
                 changes[field.name] = toDbValue(field, parsed[field.name]);
             }
         }
-        if (typeof changes.invoiceNumberFormat === 'string' && !changes.invoiceNumberFormat.includes('{N')) {
-            throw ApiError.badRequest('invalid_number_format', 'The invoice number format needs a counter placeholder like {NNN}.', {field: 'invoiceNumberFormat'});
+        for (const [field, label] of [['invoiceNumberFormat', 'invoice'], ['offerNumberFormat', 'offer']]) {
+            const format = changes[field];
+            if (typeof format === 'string' && !format.includes('{N')) {
+                throw ApiError.badRequest('invalid_number_format', `The ${label} number format needs a counter placeholder like {NNN}.`, {field});
+            }
         }
         const db = await getDb();
         await db.updateTable('tenants').set(changes).where('id', '=', tenantId).execute();

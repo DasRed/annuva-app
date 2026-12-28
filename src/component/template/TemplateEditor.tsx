@@ -5,9 +5,9 @@ import {useRouter} from 'next/navigation';
 import {useCallback, useState} from 'react';
 import apiFetch from '@/client/apiFetch';
 import ApiClientError from '@/client/ApiClientError';
-import openTemplatePreview from '@/client/openTemplatePreview';
+import openPdfPreview from '@/client/openPdfPreview';
 import templatePreviewValues from '@/client/templatePreviewValues';
-import useTemplatePreview from '@/client/useTemplatePreview';
+import usePdfPreview from '@/client/usePdfPreview';
 import EntityForm from '@/component/entity/EntityForm';
 import TemplatePreview from '@/component/template/TemplatePreview';
 import Button from '@/component/ui/Button';
@@ -20,15 +20,17 @@ import type EntityRecord from '@/entity/EntityRecord';
 import useI18n from '@/i18n/useI18n';
 
 /**
- * Editor of one invoice template: every change is saved immediately, the sample invoice next to
- * the form follows each keystroke. On small screens the preview opens in a new tab.
+ * Editor of one invoice template: every change is saved immediately, the sample invoice or offer
+ * next to the form follows each keystroke. On small screens the preview opens in a new tab.
  */
 export default function TemplateEditor({template}: { template: EntityRecord }) {
     const {t, td} = useI18n();
     const router = useRouter();
     const [values, setValues] = useState<Record<string, unknown>>(template);
     const [error, setError] = useState<string | null>(null);
-    const preview = useTemplatePreview(templatePreviewValues(values));
+    const [document, setDocument] = useState<'invoice' | 'offer'>('invoice');
+    const endpoint = `/api/v1/invoice-templates/preview?document=${document}`;
+    const preview = usePdfPreview(endpoint, templatePreviewValues(values));
 
     const save = useCallback(async (changes: Record<string, unknown>) => {
         await apiFetch(`/api/v1/invoice-templates/${template.id}`, {body: changes, method: 'PATCH'});
@@ -72,7 +74,7 @@ export default function TemplateEditor({template}: { template: EntityRecord }) {
                             <IconCloudCheck size={18} stroke={1.75}/>{t('common.autoSaveHint')}
                         </p>
                         <Button size="sm" className="lg:hidden" icon={<IconEye size={16} stroke={1.75}/>}
-                                onClick={() => openTemplatePreview(templatePreviewValues(values)).catch(() => setError(t('templates.previewError')))}>
+                                onClick={() => openPdfPreview(endpoint, templatePreviewValues(values)).catch(() => setError(t('templates.previewError')))}>
                             {t('templates.openPreview')}
                         </Button>
                     </div>
@@ -86,7 +88,20 @@ export default function TemplateEditor({template}: { template: EntityRecord }) {
                     />
                 </Card>
                 <Card title={t('templates.preview')} className="hidden lg:sticky lg:top-8 lg:block">
-                    <TemplatePreview {...preview}/>
+                    <div className="mb-3 inline-flex gap-1 rounded-full border border-line bg-surface p-1" role="group" aria-label={t('templates.preview')}>
+                        {(['invoice', 'offer'] as const).map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                onClick={() => setDocument(value)}
+                                aria-pressed={document === value}
+                                className={`rounded-full px-3 py-1 text-sm transition ${document === value ? 'bg-accent text-accent-ink' : 'text-text-soft hover:bg-surface-2'}`}
+                            >
+                                {t(`pdf.${value}`)}
+                            </button>
+                        ))}
+                    </div>
+                    <TemplatePreview {...preview} hint={t('templates.previewHint')}/>
                 </Card>
             </div>
         </>

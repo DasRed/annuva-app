@@ -33,6 +33,11 @@ const tabs: ('overview' | EntityName)[] = ['overview', 'invoices', 'offers', 're
 /** Fields shown together as the billing address in the overview. */
 const addressFields: readonly string[] = ['billingName', 'billingContactName', ...Object.values(addressFieldNames('billing'))];
 
+/** Fields of the overview; the notes take the full width and come last. */
+const overviewFields = entities.customers.fields
+                               .filter((field) => field.name !== 'name' && field.name !== 'archivedAt' && (field.name === 'billingName' || !addressFields.includes(field.name)))
+                               .toSorted((first, second) => Number(first.name === 'notes') - Number(second.name === 'notes'));
+
 /**
  * Everything about one customer: key figures, master data and all linked records in tabs. The
  * billing address is shown as it appears on invoices, including the fallbacks to the customer data.
@@ -123,16 +128,16 @@ export default function CustomerDetailView({customer, homeCountry, rating}: {
                 {tab === 'overview' ? (
                     <Card>
                         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                            {definition.fields.filter((field) => field.name !== 'name' && field.name !== 'archivedAt' && (field.name === 'billingName' || !addressFields.includes(field.name))).map((field) => (
+                            {overviewFields.map((field) => (
                                 field.name === 'billingName' ? (
                                     <div key="billingAddress">
                                         <dt className="text-xs font-semibold tracking-wide text-text-muted uppercase">{t('customer.billingAddress')}</dt>
                                         <dd className="mt-0.5 whitespace-pre-line">{billingAddress}</dd>
                                     </div>
                                 ) : (
-                                    <div key={field.name} className={field.type === 'text' ? 'sm:col-span-2' : ''}>
+                                    <div key={field.name} className={field.type === 'markdown' ? 'sm:col-span-full' : (field.type === 'text' ? 'sm:col-span-2' : '')}>
                                         <dt className="text-xs font-semibold tracking-wide text-text-muted uppercase">{td(`field.customers.${field.name}`, humanize(field.name))}</dt>
-                                        <dd className="mt-0.5 whitespace-pre-line"><FieldValue entity="customers" field={field} value={customer[field.name]}/></dd>
+                                        <dd className={`mt-0.5 ${field.type === 'markdown' ? '' : 'whitespace-pre-line'}`}><FieldValue entity="customers" field={field} value={customer[field.name]}/></dd>
                                     </div>
                                 )
                             ))}
@@ -141,7 +146,15 @@ export default function CustomerDetailView({customer, homeCountry, rating}: {
                 ) : tab === 'invoices' ? (
                     <Card><InvoiceList customerId={customer.id}/></Card>
                 ) : (
-                    <Card><EntityManager entity={tab} customerId={customer.id} onChanged={() => router.refresh()}/></Card>
+                    <Card>
+                        <EntityManager
+                            entity={tab}
+                            customerId={customer.id}
+                            onChanged={() => router.refresh()}
+                            onCreate={tab === 'offers' ? () => router.push(`/offers/new?customerId=${customer.id}`) : undefined}
+                            onOpen={tab === 'offers' ? (record) => router.push(`/offers/${record.id}`) : undefined}
+                        />
+                    </Card>
                 )}
             </div>
 

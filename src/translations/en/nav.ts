@@ -20,7 +20,7 @@ const nav = {
     'nav.settings':         'Settings',
     'nav.tasks':            'Tasks',
     'nav.tax':              'Tax',
-    'nav.templates':        'Invoice templates',
+    'nav.templates':        'Templates',
     'nav.users':            'Users',
 };
 

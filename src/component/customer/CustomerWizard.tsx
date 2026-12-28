@@ -92,7 +92,7 @@ export default function CustomerWizard({defaultHostingPerYear, onDone, recurring
                               required={field.required === true}
                               error={errors[field.name]}
                               hint={td(`hint.customers.${field.name}`, '') || undefined}
-                              className={field.type === 'text' ? 'sm:col-span-full' : ''}
+                              className={field.type === 'text' || field.type === 'markdown' ? 'sm:col-span-full' : ''}
                           >
                               <FieldInput
                                   entity="customers"
@@ -229,11 +229,11 @@ export default function CustomerWizard({defaultHostingPerYear, onDone, recurring
         <RowListEditor
             key="offers"
             entity="offers"
-            fieldNames={['number', 'date', 'validUntil', 'amount', 'status', 'fileId']}
+            fieldNames={['number', 'title', 'date', 'validUntil', 'amount', 'status', 'fileId']}
             rows={offers}
             onChange={setOffers}
             addLabel={t('wizard.customer.addOffer')}
-            newRow={() => ({amount: '', date: new Date().toISOString().slice(0, 10), fileId: '', number: '', status: 'open', validUntil: ''})}
+            newRow={() => ({amount: '', date: new Date().toISOString().slice(0, 10), fileId: '', number: '', status: 'open', title: '', validUntil: ''})}
         />,
     ];
 

@@ -1,3 +1,5 @@
+import type TemplateSnapshot from '@/server/invoice/TemplateSnapshot';
+
 /**
  * Everything printed on an invoice, frozen when the invoice is issued. Later changes to the tenant,
  * customer or template never alter an issued invoice.
@@ -19,19 +21,7 @@ export default interface InvoiceSnapshot {
     serviceDateFrom: string | null;
     serviceDateTo: string | null;
     tax: number;
-    template: {
-        accentColor: string;
-        closingText: string | null;
-        footerCenter: string | null;
-        footerLeft: string | null;
-        footerRight: string | null;
-        introText: string | null;
-        logo: string | null;
-        senderLine: string | null;
-        /** Scanned signature as data URL; missing in snapshots issued before signatures existed. */
-        signature?: string | null;
-        signatureName?: string | null;
-    };
+    template: TemplateSnapshot;
     tenant: {
         address: string | null;
         bankName: string | null;

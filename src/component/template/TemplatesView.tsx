@@ -5,9 +5,9 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useState} from 'react';
 import apiFetch from '@/client/apiFetch';
 import ApiClientError from '@/client/ApiClientError';
-import openTemplatePreview from '@/client/openTemplatePreview';
+import openPdfPreview from '@/client/openPdfPreview';
 import templatePreviewValues from '@/client/templatePreviewValues';
-import useTemplatePreview from '@/client/useTemplatePreview';
+import usePdfPreview from '@/client/usePdfPreview';
 import TemplatePreview from '@/component/template/TemplatePreview';
 import Button from '@/component/ui/Button';
 import Card from '@/component/ui/Card';
@@ -20,6 +20,7 @@ import type EntityRecord from '@/entity/EntityRecord';
 import type ListResult from '@/entity/ListResult';
 import useI18n from '@/i18n/useI18n';
 
+const PREVIEW = '/api/v1/invoice-templates/preview';
 const DESKTOP = '(min-width: 1024px)';
 
 /**
@@ -53,7 +54,7 @@ export default function TemplatesView() {
 
     const fallback = items?.find((item) => item.isDefault === true) ?? items?.[0];
     const shown = items?.find((item) => item.id === (hoverId ?? selectedId)) ?? fallback;
-    const preview = useTemplatePreview(shown === undefined ? null : templatePreviewValues(shown), hoverId === null ? 0 : 150);
+    const preview = usePdfPreview(PREVIEW, shown === undefined ? null : templatePreviewValues(shown), hoverId === null ? 0 : 150);
 
     const create = async () => {
         setCreating(true);
@@ -120,7 +121,7 @@ export default function TemplatesView() {
                                                 ) : null}
                                             </button>
                                             <Button size="sm" variant="ghost" className="lg:hidden" icon={<IconEye size={16} stroke={1.75}/>} aria-label={t('templates.openPreview')}
-                                                    onClick={() => openTemplatePreview(templatePreviewValues(item)).catch(() => setError(t('templates.previewError')))}/>
+                                                    onClick={() => openPdfPreview(PREVIEW, templatePreviewValues(item)).catch(() => setError(t('templates.previewError')))}/>
                                             <Button size="sm" href={`/settings/templates/${item.id}`} icon={<IconPencil size={16} stroke={1.75}/>} aria-label={t('common.edit')}>
                                                 <span className="hidden sm:inline">{t('common.edit')}</span>
                                             </Button>
@@ -132,7 +133,7 @@ export default function TemplatesView() {
                     )}
                 </Card>
                 <Card title={t('templates.preview')} className="hidden lg:sticky lg:top-8 lg:block">
-                    {shown === undefined ? <EmptyState>{t('templates.previewEmpty')}</EmptyState> : <TemplatePreview {...preview}/>}
+                    {shown === undefined ? <EmptyState>{t('templates.previewEmpty')}</EmptyState> : <TemplatePreview {...preview} hint={t('templates.previewHint')}/>}
                 </Card>
             </div>
         </>

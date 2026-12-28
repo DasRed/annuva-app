@@ -14,7 +14,7 @@ const customers: EntityDefinition = {
         {max: 64, name: 'phone', type: 'string'},
         {name: 'hourlyRate', type: 'money'},
         {max: 255, name: 'hostingSummary', type: 'string'},
-        {name: 'notes', type: 'text'},
+        {description: 'Notes as Markdown', name: 'notes', rows: 6, type: 'markdown'},
         {group: 'billing', max: 255, name: 'billingName', type: 'string'},
         {group: 'billing', max: 255, name: 'billingContactName', type: 'string'},
         {group: 'billing', max: 255, name: 'billingStreet', type: 'string'},

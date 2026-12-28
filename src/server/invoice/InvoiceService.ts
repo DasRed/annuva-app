@@ -1,4 +1,4 @@
-import {type Kysely, sql, type Transaction} from 'kysely';
+import type {Kysely, Transaction} from 'kysely';
 import {z} from 'zod';
 import type EntityRecord from '@/entity/EntityRecord';
 import type ListQuery from '@/entity/ListQuery';
@@ -8,6 +8,7 @@ import assertTenant from '@/server/auth/assertTenant';
 import assertWrite from '@/server/auth/assertWrite';
 import type AuthContext from '@/server/auth/AuthContext';
 import getDb from '@/server/db/getDb';
+import nextSequenceValue from '@/server/db/nextSequenceValue';
 import type InvoiceLineTable from '@/server/db/table/InvoiceLineTable';
 import EntityService from '@/server/entity/EntityService';
 import ApiError from '@/server/error/ApiError';
@@ -406,17 +407,7 @@ export default class InvoiceService {
     }
 
     private async nextNumber(trx: Transaction<any>, tenantId: string, format: string, date: string): Promise<string> {
-        const year = Number(date.slice(0, 4));
-        const updated = await trx.updateTable('invoiceSequences')
-                                 .set({value: sql`value + 1`})
-                                 .where('tenantId', '=', tenantId)
-                                 .where('year', '=', year)
-                                 .executeTakeFirst();
-        if (Number(updated.numUpdatedRows) === 0) {
-            await trx.insertInto('invoiceSequences').values({tenantId, value: 1, year}).execute();
-        }
-        const sequence = await trx.selectFrom('invoiceSequences').select('value').where('tenantId', '=', tenantId).where('year', '=', year).executeTakeFirstOrThrow();
-        return formatInvoiceNumber(format, date, Number(sequence.value));
+        return formatInvoiceNumber(format, date, await nextSequenceValue(trx, 'invoiceSequences', tenantId, Number(date.slice(0, 4))));
     }
 
     private async saveLines(context: AuthContext, row: Row, lines: Input['lines'], insert: boolean): Promise<void> {

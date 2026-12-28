@@ -9,6 +9,10 @@ const pdf = {
     'pdf.invoice':       'Invoice',
     'pdf.net':           'Net amount',
     'pdf.number':        'Invoice no.',
+    'pdf.offer':         'Offer',
+    'pdf.offerDate':     'Offer date',
+    'pdf.offerNumber':   'Offer no.',
+    'pdf.page':          'Page {page} of {total}',
     'pdf.paymentNote':   'Please transfer the amount by {date} quoting the invoice number.',
     'pdf.position':      'Pos.',
     'pdf.quantity':      'Qty',
@@ -17,6 +21,7 @@ const pdf = {
     'pdf.taxNumber':     'Tax no.',
     'pdf.total':         'Total',
     'pdf.unitPrice':     'Unit price',
+    'pdf.validUntil':    'Valid until',
     'pdf.vat':           'VAT',
     'pdf.vatId':         'VAT ID',
 };

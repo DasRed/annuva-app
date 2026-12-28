@@ -22,7 +22,7 @@ const nav: Record<keyof typeof navEn, string> = {
     'nav.settings':         'Einstellungen',
     'nav.tasks':            'Aufgaben',
     'nav.tax':              'Steuer',
-    'nav.templates':        'Rechnungsvorlagen',
+    'nav.templates':        'Vorlagen',
     'nav.users':            'Benutzer',
 };
 

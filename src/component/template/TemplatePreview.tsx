@@ -5,10 +5,10 @@ import Notice from '@/component/ui/Notice';
 import useI18n from '@/i18n/useI18n';
 
 /**
- * A4 preview of a sample invoice as rendered PDF. A small spinner shows while a newer preview is
+ * A4 preview of a document as rendered PDF. A small spinner shows while a newer preview is
  * being rendered; the previous one stays visible meanwhile.
  */
-export default function TemplatePreview({error, loading, url}: { error: boolean; loading: boolean; url: string | null }) {
+export default function TemplatePreview({error, hint, loading, url}: { error: boolean; hint: string; loading: boolean; url: string | null }) {
     const {t} = useI18n();
     return (
         <div className="flex flex-col gap-2">
@@ -25,7 +25,7 @@ export default function TemplatePreview({error, loading, url}: { error: boolean;
                     </span>
                 ) : null}
             </div>
-            {error ? <Notice tone="error">{t('templates.previewError')}</Notice> : <p className="text-xs text-text-muted">{t('templates.previewHint')}</p>}
+            {error ? <Notice tone="error">{t('templates.previewError')}</Notice> : <p className="text-xs text-text-muted">{hint}</p>}
         </div>
     );
 }

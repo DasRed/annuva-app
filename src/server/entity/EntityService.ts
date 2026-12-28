@@ -95,7 +95,7 @@ export default class EntityService {
         }
         const search = query.q?.trim();
         if (search !== undefined && search !== '') {
-            const searchable = this.definition.fields.filter((field) => ['string', 'email', 'text'].includes(field.type)).map((field) => field.name);
+            const searchable = this.definition.fields.filter((field) => ['string', 'email', 'markdown', 'text'].includes(field.type)).map((field) => field.name);
             const pattern = `%${search.toLowerCase()}%`;
             builder = builder.where((eb) => eb.or(searchable.map((name) => eb(sql`lower(${sql.ref(name)})`, 'like', pattern))));
         }

@@ -31,6 +31,12 @@ const dashboardInput = z.object({
     year:       z.number().int().optional().describe('Restrict to one year (incl. plan year)'),
 });
 
+const writeHints: Partial<Record<EntityName, string>> = {
+    customers:        ' Notes are Markdown.',
+    invoiceTemplates: ' Used for invoices and offers. Colours: accentColor, textColor, mutedColor, lineColor, tableHeaderColor as #rrggbb.',
+    offers:           ' The PDF is generated from title, subtitle, content (Markdown) and lines and available at GET /api/v1/offers/{id}/pdf. Accepted and rejected offers are locked: they cannot be changed or deleted until the status is set back to open.',
+};
+
 function entityTools(name: EntityName): McpTool[] {
     const definition = entities[name];
     const service = new EntityService(name);
@@ -55,7 +61,7 @@ function entityTools(name: EntityName): McpTool[] {
         tools.push(
             {
                 adminOnly:   definition.adminOnly,
-                description: `Create a ${singular.replace(/_/g, ' ')}.`,
+                description: `Create a ${singular.replace(/_/g, ' ')}.${writeHints[name] ?? ''}`,
                 handler:     (context, args) => service.create(context, args),
                 inputSchema: buildSchema(definition.fields, 'create'),
                 name:        `create_${singular}`,
@@ -63,7 +69,7 @@ function entityTools(name: EntityName): McpTool[] {
             },
             {
                 adminOnly:   definition.adminOnly,
-                description: `Update a ${singular.replace(/_/g, ' ')}. Only the given fields change.`,
+                description: `Update a ${singular.replace(/_/g, ' ')}. Only the given fields change.${writeHints[name] ?? ''}`,
                 handler:     (context, args) => service.update(context, args.id, args.data),
                 inputSchema: z.object({data: buildSchema(definition.fields, 'update'), id: z.uuid()}),
                 name:        `update_${singular}`,

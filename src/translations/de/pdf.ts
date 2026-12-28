@@ -11,6 +11,10 @@ const pdf: Record<keyof typeof pdfEn, string> = {
     'pdf.invoice':       'Rechnung',
     'pdf.net':           'Nettobetrag',
     'pdf.number':        'Rechnungsnr.',
+    'pdf.offer':         'Angebot',
+    'pdf.offerDate':     'Angebotsdatum',
+    'pdf.offerNumber':   'Angebotsnr.',
+    'pdf.page':          'Seite {page} von {total}',
     'pdf.paymentNote':   'Bitte überweisen Sie den Betrag bis zum {date} unter Angabe der Rechnungsnummer.',
     'pdf.position':      'Pos.',
     'pdf.quantity':      'Menge',
@@ -19,6 +23,7 @@ const pdf: Record<keyof typeof pdfEn, string> = {
     'pdf.taxNumber':     'St.-Nr.',
     'pdf.total':         'Gesamtbetrag',
     'pdf.unitPrice':     'Einzelpreis',
+    'pdf.validUntil':    'Gültig bis',
     'pdf.vat':           'Umsatzsteuer',
     'pdf.vatId':         'USt-IdNr.',
 };

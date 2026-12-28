@@ -4,6 +4,7 @@ import entities from '@/entity/entities';
 import entityPath from '@/entity/entityPath';
 import type EntityName from '@/entity/EntityName';
 import type FieldDefinition from '@/entity/FieldDefinition';
+import positionSchema from '@/entity/positionSchema';
 import settingsFields from '@/entity/settingsFields';
 import getAppVersion from '@/server/app/getAppVersion';
 import getConfig from '@/server/config/getConfig';
@@ -29,6 +30,8 @@ function recordSchema(fields: readonly FieldDefinition[]): Json {
         email:    {format: 'email', type: 'string'},
         file:     {format: 'uuid', type: 'string'},
         integer:  {type: 'integer'},
+        lines:    {items: jsonSchema(positionSchema), type: 'array'},
+        markdown: {description: 'Markdown', type: 'string'},
         money:    {description: 'Decimal amount in the tenant currency', type: 'number'},
         month:    {description: 'Month of the year (1 = January)', maximum: 12, minimum: 1, type: 'integer'},
         percent:  {type: 'number'},
@@ -43,7 +46,10 @@ function recordSchema(fields: readonly FieldDefinition[]): Json {
         updatedAt: {format: 'date-time', type: 'string'},
     };
     for (const field of fields) {
-        const base = field.type === 'enum' ? {enum: field.options, type: 'string'} : types[field.type];
+        const base: Json = field.type === 'enum' ? {enum: field.options, type: 'string'} : {...types[field.type]};
+        if (field.description !== undefined) {
+            base.description = field.description;
+        }
         properties[field.name] = field.required === true ? base : {...base, nullable: true};
     }
     return {properties, type: 'object'};
@@ -175,10 +181,27 @@ export default function buildOpenApi(baseUrl: string): Json {
     };
     paths['/api/v1/invoice-templates/preview'] = {
         post: {
+            parameters:  [{description: 'Sample document, default: invoice', in: 'query', name: 'document', schema: {enum: ['invoice', 'offer'], type: 'string'}}],
             requestBody: json(jsonSchema(buildSchema(entities.invoiceTemplates.fields, 'update'))),
-            responses:   {200: {content: {'application/pdf': {}}, description: 'Sample invoice as PDF'}, ...errors},
-            summary:     'Preview an invoice template – also unsaved values – as a sample invoice (admin)',
+            responses:   {200: {content: {'application/pdf': {}}, description: 'Sample invoice or offer as PDF'}, ...errors},
+            summary:     'Preview an invoice template – also unsaved values – as a sample invoice or offer (admin)',
             tags:        ['invoice-templates'],
+        },
+    };
+    paths['/api/v1/offers/{id}/pdf'] = {
+        get: {
+            parameters: [idParam, {description: 'true: as attachment', in: 'query', name: 'download', schema: {type: 'boolean'}}],
+            responses:  {200: {content: {'application/pdf': {}}, description: 'PDF'}, ...errors},
+            summary:    'Offer PDF (generated, or the uploaded file)',
+            tags:       ['offers'],
+        },
+    };
+    paths['/api/v1/offers/preview'] = {
+        post: {
+            requestBody: json(jsonSchema(buildSchema(entities.offers.fields, 'update'))),
+            responses:   {200: {content: {'application/pdf': {}}, description: 'Offer as PDF'}, ...errors},
+            summary:     'Preview an offer from unsaved values',
+            tags:        ['offers'],
         },
     };
     paths['/api/v1/files'] = {

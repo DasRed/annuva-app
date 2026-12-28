@@ -8,6 +8,8 @@ type FieldType =
     | 'enum'
     | 'file'
     | 'integer'
+    | 'lines'
+    | 'markdown'
     | 'money'
     | 'month'
     | 'percent'

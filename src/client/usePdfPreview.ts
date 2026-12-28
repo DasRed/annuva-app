@@ -1,16 +1,16 @@
 'use client';
 
 import {useEffect, useMemo, useRef, useState} from 'react';
-import fetchTemplatePreview from '@/client/fetchTemplatePreview';
+import fetchPdfPreview from '@/client/fetchPdfPreview';
 
 const CACHE_SIZE = 20;
 
 /**
- * Live PDF preview of invoice template values: renders after a short pause, keeps the last good
+ * Live PDF preview of unsaved values: renders after a short pause, keeps the last good
  * preview while a new one is rendered and caches recent results (e.g. for hovering a list).
  */
-export default function useTemplatePreview(values: Record<string, unknown> | null, delay = 500): { error: boolean; loading: boolean; url: string | null } {
-    const key = useMemo(() => (values === null ? null : JSON.stringify(values)), [values]);
+export default function usePdfPreview(endpoint: string, values: Record<string, unknown> | null, delay = 500): { error: boolean; loading: boolean; url: string | null } {
+    const key = useMemo(() => (values === null ? null : `${endpoint}${JSON.stringify(values)}`), [endpoint, values]);
     const cache = useRef(new Map<string, string>());
     const [state, setState] = useState<{ error: boolean; loading: boolean; url: string | null }>({error: false, loading: false, url: null});
 
@@ -32,7 +32,7 @@ export default function useTemplatePreview(values: Record<string, unknown> | nul
             }
             setState((current) => ({...current, loading: true}));
             try {
-                const url = await fetchTemplatePreview(JSON.parse(key) as Record<string, unknown>, controller.signal);
+                const url = await fetchPdfPreview(endpoint, JSON.parse(key.slice(endpoint.length)) as Record<string, unknown>, controller.signal);
                 cache.current.set(key, url);
                 if (cache.current.size > CACHE_SIZE) {
                     const [oldest] = cache.current.keys();
@@ -51,7 +51,7 @@ export default function useTemplatePreview(values: Record<string, unknown> | nul
             clearTimeout(timer);
             controller.abort();
         };
-    }, [delay, key]);
+    }, [delay, endpoint, key]);
 
     return state;
 }

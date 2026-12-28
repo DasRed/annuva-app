@@ -5,9 +5,10 @@ import type AuthContext from '@/server/auth/AuthContext';
 import getDb from '@/server/db/getDb';
 import type InvoiceLineTable from '@/server/db/table/InvoiceLineTable';
 import calculateTotals from '@/server/invoice/calculateTotals';
+import findTemplate from '@/server/invoice/findTemplate';
 import type InvoiceSnapshot from '@/server/invoice/InvoiceSnapshot';
-import loadTemplateImage from '@/server/invoice/loadTemplateImage';
 import snapshotLocale from '@/server/invoice/snapshotLocale';
+import snapshotTemplate from '@/server/invoice/snapshotTemplate';
 import snapshotTenant from '@/server/invoice/snapshotTenant';
 import TenantService from '@/server/tenant/TenantService';
 
@@ -24,12 +25,8 @@ export default async function buildInvoiceSnapshot(context: AuthContext, invoice
     const partner = invoice.recipientType === 'partner' && invoice.partnerId !== null
                     ? await db.selectFrom('partners').selectAll().where('id', '=', invoice.partnerId).executeTakeFirst() as Row | undefined
                     : undefined;
-    const templateQuery = db.selectFrom('invoiceTemplates').selectAll().where('tenantId', '=', invoice.tenantId);
-    const template = (invoice.templateId !== null
-                      ? await templateQuery.where('id', '=', invoice.templateId).executeTakeFirst()
-                      : await templateQuery.orderBy('isDefault', 'desc').orderBy('createdAt').executeTakeFirst()) as Row | undefined;
+    const template = await findTemplate(invoice.tenantId, invoice.templateId);
 
-    const logo = await loadTemplateImage(context, template?.logoFileId);
     const language = invoice.language === 'en' ? 'en' : 'de';
 
     const cancelled = invoice.cancelsInvoiceId === null
@@ -66,18 +63,7 @@ export default async function buildInvoiceSnapshot(context: AuthContext, invoice
         serviceDateFrom: invoice.serviceDateFrom,
         serviceDateTo:   invoice.serviceDateTo,
         tax:             totals.tax,
-        template:        {
-            accentColor:   template?.accentColor ?? '#0f6b5c',
-            closingText:   template?.closingText ?? null,
-            footerCenter:  template?.footerCenter ?? null,
-            footerLeft:    template?.footerLeft ?? null,
-            footerRight:   template?.footerRight ?? null,
-            introText:     template?.introText ?? null,
-            logo,
-            senderLine:    template?.senderLine ?? null,
-            signature:     await loadTemplateImage(context, template?.signatureFileId),
-            signatureName: template?.signatureName ?? null,
-        },
+        template:        await snapshotTemplate(context, template ?? {}),
         tenant:          snapshotTenant(tenant, {language, recipientCountry: recipient.address.country}),
         vatMode:         tenant.vatMode,
     };

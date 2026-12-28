@@ -4,6 +4,7 @@ import {IconPaperclip} from '@tabler/icons-react';
 import Link from 'next/link';
 import countryName from '@/address/countryName';
 import useLookup from '@/client/useLookup';
+import Markdown from '@/component/markdown/Markdown';
 import type EntityName from '@/entity/EntityName';
 import type FieldDefinition from '@/entity/FieldDefinition';
 import useI18n from '@/i18n/useI18n';
@@ -42,6 +43,10 @@ export default function FieldValue({entity, field, value}: { entity: EntityName;
                     <IconPaperclip size={16} stroke={1.75}/>{td('common.openFile')}
                 </a>
             );
+        case 'lines':
+            return <span className="tabular">{(value as unknown[]).length}</span>;
+        case 'markdown':
+            return <Markdown source={String(value)}/>;
         case 'month':
             return <>{month(Number(value))}</>;
         case 'money':

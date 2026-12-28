@@ -123,6 +123,98 @@ describe('services with SQLite', () => {
         expect(snapshot.tenant.address).toBe('Musterweg 2\n12345 Musterstadt\nDEUTSCHLAND');
     });
 
+    it('creates offers with consecutive numbers, positions and PDF', async () => {
+        const {default: EntityService} = await import('@/server/entity/EntityService');
+        const {default: OfferService} = await import('@/server/offer/OfferService');
+        const {default: TenantService} = await import('@/server/tenant/TenantService');
+        const {GET} = await import('@/app/api/v1/offers/[id]/pdf/route');
+        const {default: TokenService} = await import('@/server/token/TokenService');
+        const customer = await new EntityService('customers').create(context, {name: 'Angebot GmbH'});
+        const offers = new EntityService('offers');
+        const base = {customerId: customer.id, date: '2025-05-01'};
+
+        await expect(offers.create(context, base)).rejects.toThrow(/amount/);
+        const first = await offers.create(context, {...base, amount: 2600, content: '## 1. Gegenstand\n\nText\n\n\\pagebreak\n\n## 2. Ende', title: 'Stellenanzeigen'});
+        expect(first).toMatchObject({amount: 2600, lines: null, number: 'AN-2025-001'});
+
+        await offers.create(context, {...base, amount: 1, number: 'AN-2025-002'});
+        const lines = [{description: 'Konzept', quantity: 2.5, unitPrice: 80}, {description: 'Domain', unitPrice: 15}];
+        const second = await offers.create(context, {...base, lines});
+        expect(second.number).toBe('AN-2025-003');
+        expect(second.amount).toBe(215);
+        expect(second.lines).toEqual([{description: 'Konzept', quantity: 2.5, taxRate: null, unitPrice: 80}, {description: 'Domain', quantity: 1, taxRate: null, unitPrice: 15}]);
+        expect((await offers.update(context, second.id, {lines: [lines[1]]})).amount).toBe(15);
+        expect((await offers.update(context, second.id, {amount: 99, lines: []})).amount).toBe(99);
+        await expect(offers.update(context, second.id, {amount: null})).rejects.toThrow(/amount/);
+
+        // an offer from before the numbering gets a number once its old one is removed
+        const old = await offers.create(context, {...base, amount: 5, number: 'Praxis – Angebot 1'});
+        expect((await offers.update(context, old.id, {number: null})).number).toBe('AN-2025-004');
+
+        const service = new OfferService();
+        const pdf = await service.pdf(context, first.id);
+        expect(pdf.filename).toBe('AN-2025-001.pdf');
+        expect(pdf.content.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+        expect((await service.preview(context, {lines})).subarray(0, 4).toString()).toBe('%PDF');
+        await expect(service.pdf({...context, tenantId: 'other-tenant'}, first.id)).rejects.toThrow(/not found/);
+
+        const token = await new TokenService().create(context, {name: 'Offer', scope: 'read'});
+        const response = await GET(new Request(`http://localhost/api/v1/offers/${first.id}/pdf`, {headers: {Authorization: `Bearer ${token.token}`}}), {params: Promise.resolve({id: first.id})});
+        expect(response.headers.get('Content-Type')).toBe('application/pdf');
+
+        await expect(new TenantService().updateSettings(context, {offerNumberFormat: 'AN'})).rejects.toThrow(/counter/);
+    });
+
+    it('locks accepted and rejected offers and keeps their PDF', async () => {
+        const {default: EntityService} = await import('@/server/entity/EntityService');
+        const {default: FileService} = await import('@/server/file/FileService');
+        const {default: OfferService} = await import('@/server/offer/OfferService');
+        const customers = new EntityService('customers');
+        const offers = new EntityService('offers');
+        const service = new OfferService();
+        const customer = await customers.create(context, {name: 'Sperre GmbH'});
+        const offer = await offers.create(context, {customerId: customer.id, date: '2024-03-01', lines: [{description: 'Konzept', unitPrice: 80}], title: 'Entwurf'});
+        expect(offer.pdfFileId).toBeNull();
+
+        const accepted = await offers.update(context, offer.id, {status: 'accepted', title: 'Final'});
+        expect(accepted).toMatchObject({status: 'accepted', title: 'Final'});
+        expect(accepted.pdfFileId).not.toBeNull();
+        const pdf = (await service.pdf(context, offer.id)).content;
+        await customers.update(context, customer.id, {name: 'Umbenannt GmbH'});
+        expect((await service.pdf(context, offer.id)).content.equals(pdf)).toBe(true);
+
+        await expect(offers.update(context, offer.id, {title: 'Neu'})).rejects.toMatchObject({code: 'offer_locked', status: 409});
+        await expect(offers.update(context, offer.id, {status: 'open', title: 'Neu'})).rejects.toThrow(/cannot be changed/);
+        await expect(offers.update(context, offer.id, {lines: null})).rejects.toThrow(/cannot be changed/);
+        await expect(offers.remove(context, offer.id)).rejects.toThrow(/cannot be deleted/);
+        await expect(new FileService().uploadBase64(context, {attachTo: {entity: 'offers', id: offer.id}, content: Buffer.from('%PDF-1.4').toString('base64'), fileName: 'x.pdf'})).rejects.toThrow(/cannot be changed/);
+        expect((await offers.update(context, offer.id, {status: 'accepted', title: 'Final'})).status).toBe('accepted');
+        expect((await offers.update(context, offer.id, {status: 'rejected'})).pdfFileId).toBe(accepted.pdfFileId);
+
+        const reopened = await offers.update(context, offer.id, {status: 'open'});
+        expect(reopened.pdfFileId).toBeNull();
+        expect((await offers.update(context, offer.id, {title: 'Neu'})).title).toBe('Neu');
+        await offers.remove(context, offer.id);
+
+        const imported = await offers.create(context, {amount: 10, customerId: customer.id, date: '2024-03-01', status: 'rejected'});
+        expect(imported.pdfFileId).not.toBeNull();
+    });
+
+    it('keeps the default colours and accepts others per template', async () => {
+        const {default: EntityService} = await import('@/server/entity/EntityService');
+        const {default: resolveColors} = await import('@/server/pdf/resolveColors');
+        const {default: snapshotTemplate} = await import('@/server/invoice/snapshotTemplate');
+        const templates = new EntityService('invoiceTemplates');
+        const template = await templates.create(context, {name: 'Farben'});
+        expect(resolveColors(await snapshotTemplate(context, template))).toEqual({
+            accent: '#0f6b5c', accentSoft: '#ecf3f2', line: '#e4e0d7', muted: '#6f6b63', note: '#555555', tableHeader: null, text: '#1c1c1c',
+        });
+        const changed = await templates.update(context, template.id, {accentColor: '#1d4ed8', tableHeaderColor: '#fde68a'});
+        expect(resolveColors(await snapshotTemplate(context, changed))).toMatchObject({accent: '#1d4ed8', tableHeader: '#fde68a'});
+        await expect(templates.update(context, template.id, {textColor: 'red'})).rejects.toThrow(/invalid/);
+        await templates.remove(context, template.id);
+    });
+
     it('sends invoices with an optional blind copy and records the dispatch', async () => {
         const {Client} = await import('@modelcontextprotocol/sdk/client/index.js');
         const {InMemoryTransport} = await import('@modelcontextprotocol/sdk/inMemory.js');

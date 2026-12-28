@@ -19,6 +19,7 @@ export default interface Database {
     invoiceSequences: InvoiceSequenceTable;
     invoiceTemplates: EntityTable;
     invoices: EntityTable;
+    offerSequences: InvoiceSequenceTable;
     offers: EntityTable;
     partners: EntityTable;
     passwordResets: PasswordResetTable;

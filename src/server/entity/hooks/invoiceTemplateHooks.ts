@@ -18,9 +18,9 @@ const invoiceTemplateHooks: EntityHooks = {
     },
 
     async beforeDelete(context, existing) {
-        const found = await countReferences(existing.tenantId as string, existing.id as string, [['invoices', 'templateId']]);
+        const found = await countReferences(existing.tenantId as string, existing.id as string, [['invoices', 'templateId'], ['offers', 'templateId']]);
         if (Object.keys(found).length > 0) {
-            throw ApiError.conflict('template_in_use', 'The template is used by invoices.', found);
+            throw ApiError.conflict('template_in_use', 'The template is used by invoices or offers.', found);
         }
     },
 };

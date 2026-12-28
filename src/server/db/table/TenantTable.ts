@@ -19,6 +19,7 @@ export default interface TenantTable {
     invoiceNumberFormat: string;
     locale: string;
     name: string;
+    offerNumberFormat: string;
     phone: string | null;
     postalCode: string | null;
     recurringInvoiceMonth: number;
