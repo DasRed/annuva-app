@@ -1,3 +1,9 @@
+## [2.4.0](https://github.com/DasRed/annuva-app/compare/v2.3.3...v2.4.0) (2026-12-28)
+
+### Features
+
+* offers with generated PDF, document colours and Markdown notes ([c8d8a16](https://github.com/DasRed/annuva-app/commit/c8d8a164e254adf600bd9a88c8acdb3ccb5f65de))
+
 ## [2.3.3](https://github.com/DasRed/annuva-app/compare/v2.3.2...v2.3.3) (2026-12-18)
 
 ### Bug Fixes
