@@ -1,3 +1,9 @@
+## [2.6.1](https://github.com/DasRed/annuva-app/compare/v2.6.0...v2.6.1) (2026-12-28)
+
+### Bug Fixes
+
+* keep PDF attachments off the closing line and sort offers by number ([984c71e](https://github.com/DasRed/annuva-app/commit/984c71ebd97c06afeb7edbdbd8b3f8b896274e56))
+
 ## [2.6.0](https://github.com/DasRed/annuva-app/compare/v2.5.0...v2.6.0) (2026-12-28)
 
 ### Features
