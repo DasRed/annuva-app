@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/DasRed/annuva-app/compare/v2.4.0...v2.5.0) (2026-12-28)
+
+### Features
+
+* send offers by e-mail, several of a customer in one message ([c6f3dd5](https://github.com/DasRed/annuva-app/commit/c6f3dd594ca8232365b028778af302257c59d438))
+
 ## [2.4.0](https://github.com/DasRed/annuva-app/compare/v2.3.3...v2.4.0) (2026-12-28)
 
 ### Features
