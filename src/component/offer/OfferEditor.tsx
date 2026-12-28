@@ -17,6 +17,7 @@ import Card from '@/component/ui/Card';
 import ConfirmButton from '@/component/ui/ConfirmButton';
 import Notice from '@/component/ui/Notice';
 import PageHeader from '@/component/ui/PageHeader';
+import PreviewSplit from '@/component/ui/PreviewSplit';
 import entities from '@/entity/entities';
 import type EntityRecord from '@/entity/EntityRecord';
 import isOfferLocked from '@/entity/isOfferLocked';
@@ -39,6 +40,7 @@ export default function OfferEditor({defaults = {}, mailEnabled = false, offer}:
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
     const [sending, setSending] = useState(false);
+    const [wide, setWide] = useState(false);
     /** Set by the send button: open the send dialog once the input is saved. */
     const sendAfterSave = useRef(false);
     const uploaded = typeof values.fileId === 'string' && values.fileId !== '';
@@ -62,6 +64,11 @@ export default function OfferEditor({defaults = {}, mailEnabled = false, offer}:
             setSaved(true);
             setSending(sendAfterSave.current && isOfferSendable(updated.status));
             router.refresh();
+        }
+        catch (exception) {
+            // The form shows the error, so it must be visible.
+            setWide(false);
+            throw exception;
         }
         finally {
             sendAfterSave.current = false;
@@ -157,7 +164,15 @@ export default function OfferEditor({defaults = {}, mailEnabled = false, offer}:
             {locked ? <div className="mb-4"><Notice tone="info">{t('offer.locked')}</Notice></div> : null}
             {typeof offer?.sentAt === 'string' ? <p className="mb-4 text-sm text-text-muted">{t('offer.sentInfo', {address: String(offer.sentTo ?? ''), date: date(offer.sentAt, true)})}</p> : null}
             {saved && !locked ? <div className="mb-4"><Notice tone="success">{t('offer.saved')}</Notice></div> : null}
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_40rem]">
+            <PreviewSplit
+                layout="sidebar"
+                title={t('invoice.preview')}
+                wide={wide}
+                onWideChange={setWide}
+                preview={fixedPdf !== null
+                         ? <TemplatePreview error={false} loading={false} url={fixedPdf} wide={wide} hint={t(locked ? 'offer.lockedPdfHint' : 'offer.uploadedHint')}/>
+                         : <TemplatePreview {...preview} wide={wide} hint={t('offer.previewHint')}/>}
+            >
                 <Card>
                     <div className="mb-4 flex justify-end lg:hidden">
                         <Button
@@ -188,12 +203,7 @@ export default function OfferEditor({defaults = {}, mailEnabled = false, offer}:
                     </fieldset>
                     {!locked ? <OfferMarkdownHelp/> : null}
                 </Card>
-                <Card title={t('invoice.preview')} className="hidden lg:sticky lg:top-8 lg:block">
-                    {fixedPdf !== null
-                     ? <TemplatePreview error={false} loading={false} url={fixedPdf} hint={t(locked ? 'offer.lockedPdfHint' : 'offer.uploadedHint')}/>
-                     : <TemplatePreview {...preview} hint={t('offer.previewHint')}/>}
-                </Card>
-            </div>
+            </PreviewSplit>
             {offer !== undefined && sending ? (
                 <OfferSendDialog
                     offers={[offer]}

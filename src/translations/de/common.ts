@@ -36,6 +36,8 @@ const common: Record<keyof typeof commonEn, string> = {
     'common.search':            'Suche',
     'common.searchPlaceholder': 'Suchen …',
     'common.clearSelection':    'Auswahl aufheben',
+    'common.previewNormal':     'Normale Ansicht',
+    'common.previewWide':       'Breite Ansicht',
     'common.select':            'Auswählen',
     'common.selected':          '{count} ausgewählt',
     'common.upload':            'Hochladen',

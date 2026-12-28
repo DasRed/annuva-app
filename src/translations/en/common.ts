@@ -34,6 +34,8 @@ const common = {
     'common.search':            'Search',
     'common.searchPlaceholder': 'Search…',
     'common.clearSelection':    'Clear selection',
+    'common.previewNormal':     'Normal view',
+    'common.previewWide':       'Wide view',
     'common.select':            'Select',
     'common.selected':          '{count} selected',
     'common.upload':            'Upload',

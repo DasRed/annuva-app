@@ -26,6 +26,7 @@ import FormField from '@/component/ui/FormField';
 import inputClass from '@/component/ui/inputClass';
 import Notice from '@/component/ui/Notice';
 import PageHeader from '@/component/ui/PageHeader';
+import PreviewSplit from '@/component/ui/PreviewSplit';
 import type EntityRecord from '@/entity/EntityRecord';
 import useI18n from '@/i18n/useI18n';
 import useToday from '@/client/useToday';
@@ -54,6 +55,7 @@ export default function InvoiceView({invoice, mailDefaults, mailEnabled, senderC
     const [mailTo, setMailTo] = useState('');
     const [message, setMessage] = useState('');
     const [bcc, setBcc] = useState(senderCopy.enabled);
+    const [wide, setWide] = useState(false);
 
     const status = String(invoice.status);
     const today = useToday();
@@ -133,7 +135,20 @@ export default function InvoiceView({invoice, mailDefaults, mailEnabled, senderC
 
             {error !== null ? <div className="mb-4"><Notice tone="error">{error}</Notice></div> : null}
 
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <PreviewSplit
+                layout="even"
+                title={status === 'to_issue' ? t('invoice.preview') : t('invoice.pdf')}
+                wide={wide}
+                onWideChange={setWide}
+                preview={(
+                    // oxlint-disable-next-line react/iframe-missing-sandbox -- the browser PDF viewer does not work in a sandbox
+                    <iframe
+                        title="PDF"
+                        src={`/api/v1/invoices/${invoice.id}/pdf#navpanes=0&view=FitH`}
+                        className={`min-h-[28rem] w-full rounded-lg border border-line bg-white transition-[height] duration-400 ease-in-out ${wide ? 'h-[70vh] xl:h-[calc(100vh-9rem)]' : 'h-[70vh]'}`}
+                    />
+                )}
+            >
                 <div className="flex flex-col gap-6">
                     <Card title={t('invoice.details')}>
                         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -189,12 +204,7 @@ export default function InvoiceView({invoice, mailDefaults, mailEnabled, senderC
                         </div>
                     </Card>
                 </div>
-
-                <Card title={status === 'to_issue' ? t('invoice.preview') : t('invoice.pdf')} className="xl:sticky xl:top-8 xl:self-start">
-                    {/* oxlint-disable-next-line react/iframe-missing-sandbox -- the browser PDF viewer does not work in a sandbox */}
-                    <iframe title="PDF" src={`/api/v1/invoices/${invoice.id}/pdf`} className="h-[70vh] min-h-[28rem] w-full rounded-lg border border-line bg-white"/>
-                </Card>
-            </div>
+            </PreviewSplit>
 
             <Dialog
                 open={dialog !== null}
