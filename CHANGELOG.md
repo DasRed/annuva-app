@@ -1,3 +1,9 @@
+## [2.6.0](https://github.com/DasRed/annuva-app/compare/v2.5.0...v2.6.0) (2026-12-28)
+
+### Features
+
+* wide PDF preview for offers and invoices ([389dace](https://github.com/DasRed/annuva-app/commit/389dace2a86c7291adaf1c08a4cd136d67658cd1))
+
 ## [2.5.0](https://github.com/DasRed/annuva-app/compare/v2.4.0...v2.5.0) (2026-12-28)
 
 ### Features
