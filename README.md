@@ -61,6 +61,7 @@ German: [Website](https://www.annuva.de/de) · [Dokumentation](https://www.annuv
 - Notes of customers in Markdown
 - Offers with consecutive numbers (`AN-{YYYY}-{NNN}`), written in Markdown and/or with positions; the
   PDF with your letterhead is generated – or upload an existing PDF instead
+- Send one or several offers of a customer in one e-mail; the offer shows when and to whom it was sent
 - Tasks with due dates and status
 
 **Invoices**
@@ -218,7 +219,7 @@ your own address in the settings, which is structured the same way.
 and colours come from the template, like on invoices. The number is assigned when the offer is created
 (setting *Offer number format*, one counter per year); numbers entered by hand are kept and skipped by
 the counter. With positions the amount is calculated, otherwise you enter it. The PDF shows the
-current data as long as the offer is open. Once it is accepted or rejected, the offer is locked: the PDF
+current data as long as the offer is open. Once it is sent, accepted or rejected, the offer is locked: the PDF
 is kept as it is and the offer can neither be changed nor deleted. Setting the status back to `open`
 (*Reopen*) unlocks it. An uploaded PDF replaces the generated one. The
 internal note is never printed. Besides the usual Markdown the text understands:
@@ -232,6 +233,12 @@ internal note is never printed. Besides the usual Markdown the text understands:
 | `<small>…</small>`                        | Small print                                                      |
 | Code block `steps`, lines `Title \| text` | Process as boxes with arrows                                     |
 | Code block `signature`, `Place \| Name`   | Lines to sign on                                                 |
+
+**Sending offers.** Offers that are neither accepted nor rejected can be sent by e-mail: from the offer
+itself, or by ticking several in the list. One e-mail contains only offers of one customer, each as its
+own PDF; the standard text speaks of one offer or lists several and can be edited. Replies go to the
+company e-mail from the settings, which therefore has to be set. Sending changes the status to `sent`
+and records time and recipient. Sent offers can be sent again, accepted, rejected or reopened.
 
 **Document colours.** Every template defines the colours of its invoices and offers: `accentColor`,
 `textColor`, `mutedColor`, `lineColor` and `tableHeaderColor` (empty: no background on invoices, the
@@ -268,6 +275,8 @@ or `read_write` and may expire. In the browser the session cookie works as well.
 | `POST /api/v1/invoices/{id}/{action}`        | `issue`, `pay`, `reopen`, `cancel`, `send`, `remind`            |
 | `GET /api/v1/invoices/{id}/pdf`              | Invoice PDF (preview for drafts)                                |
 | `GET /api/v1/offers/{id}/pdf`                | Offer PDF (generated, or the uploaded file)                     |
+| `POST /api/v1/offers/send`                   | Send one or more offers of a customer in one e-mail (`ids`, `to`, `message`, `bcc`) |
+| `POST /api/v1/offers/mail-defaults`          | Recipient, subject and standard text for these offers (`ids`)   |
 | `POST /api/v1/billing/run`                   | Billing run (`dryRun` for a preview)                            |
 | `GET /api/v1/dashboard`                      | All dashboard figures (`year`, `customerId`); amounts in cents  |
 | `POST /api/v1/files`, `GET /api/v1/files/{id}` | Upload (multipart or JSON with base64) and download files; optionally attach on upload |

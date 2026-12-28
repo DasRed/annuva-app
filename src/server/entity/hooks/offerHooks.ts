@@ -28,7 +28,7 @@ async function applyAmount(tenantId: string, merged: Row, data: Row): Promise<vo
 
 /**
  * Keeps the generated PDF, so later changes of template, company or customer do not alter an offer
- * that was decided on. An uploaded PDF is a file already.
+ * that was sent or decided on. An uploaded PDF is a file already.
  */
 async function storePdf(context: AuthContext, row: Row): Promise<string | null> {
     if ((row.fileId ?? null) !== null) {
@@ -49,7 +49,7 @@ const offerHooks: EntityHooks = {
 
     beforeDelete(context, existing) {
         if (isOfferLocked(existing.status)) {
-            throw ApiError.conflict('offer_locked', 'Accepted and rejected offers cannot be deleted. Set the status to open first.');
+            throw ApiError.conflict('offer_locked', 'Sent, accepted and rejected offers cannot be deleted. Set the status to open first.');
         }
         return Promise.resolve();
     },
@@ -58,7 +58,7 @@ const offerHooks: EntityHooks = {
         if (isOfferLocked(existing.status)) {
             const changed = Object.keys(data).filter((name) => name !== 'status' && name !== 'updatedAt' && data[name] !== (existing[name] ?? null));
             if (changed.length > 0) {
-                throw ApiError.conflict('offer_locked', 'Accepted and rejected offers cannot be changed. Set the status to open first.', {fields: changed});
+                throw ApiError.conflict('offer_locked', 'Sent, accepted and rejected offers cannot be changed. Set the status to open first.', {fields: changed});
             }
             if (data.status !== undefined && !isOfferLocked(data.status)) {
                 data.pdfFileId = null;

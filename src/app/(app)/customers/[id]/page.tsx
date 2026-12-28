@@ -4,6 +4,7 @@ import CustomerDetailView from '@/component/customer/CustomerDetailView';
 import DashboardService from '@/server/dashboard/DashboardService';
 import EntityService from '@/server/entity/EntityService';
 import ApiError from '@/server/error/ApiError';
+import MailService from '@/server/mail/MailService';
 import getPageSession from '@/server/page/getPageSession';
 import requireSession from '@/server/page/requireSession';
 
@@ -27,5 +28,5 @@ export default async function CustomerPage({params}: { params: Promise<{ id: str
     });
     const dashboard = await new DashboardService().get(session.context, {customerId: id});
     const homeCountry = typeof session.settings?.country === 'string' ? session.settings.country : null;
-    return <CustomerDetailView customer={customer} homeCountry={homeCountry} rating={dashboard.customers[0] ?? null}/>;
+    return <CustomerDetailView customer={customer} homeCountry={homeCountry} mailEnabled={MailService.isEnabled()} rating={dashboard.customers[0] ?? null}/>;
 }

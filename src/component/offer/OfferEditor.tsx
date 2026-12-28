@@ -1,8 +1,8 @@
 'use client';
 
-import {IconArrowBackUp, IconArrowLeft, IconDeviceFloppy, IconDownload, IconEye, IconTrash} from '@tabler/icons-react';
+import {IconArrowBackUp, IconArrowLeft, IconDeviceFloppy, IconDownload, IconEye, IconMail, IconThumbDown, IconThumbUp, IconTrash} from '@tabler/icons-react';
 import {useRouter} from 'next/navigation';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import apiFetch from '@/client/apiFetch';
 import ApiClientError from '@/client/ApiClientError';
 import offerPreviewValues from '@/client/offerPreviewValues';
@@ -10,6 +10,7 @@ import openPdfPreview from '@/client/openPdfPreview';
 import usePdfPreview from '@/client/usePdfPreview';
 import EntityForm from '@/component/entity/EntityForm';
 import OfferMarkdownHelp from '@/component/offer/OfferMarkdownHelp';
+import OfferSendDialog from '@/component/offer/OfferSendDialog';
 import TemplatePreview from '@/component/template/TemplatePreview';
 import Button from '@/component/ui/Button';
 import Card from '@/component/ui/Card';
@@ -19,6 +20,7 @@ import PageHeader from '@/component/ui/PageHeader';
 import entities from '@/entity/entities';
 import type EntityRecord from '@/entity/EntityRecord';
 import isOfferLocked from '@/entity/isOfferLocked';
+import isOfferSendable from '@/entity/isOfferSendable';
 import useI18n from '@/i18n/useI18n';
 
 const FORM_ID = 'offer';
@@ -26,16 +28,19 @@ const PREVIEW = '/api/v1/offers/preview';
 
 /**
  * Create or edit an offer. The generated PDF next to the form follows the input; on small screens
- * it opens in a new tab. An uploaded PDF replaces the generated one. Accepted and rejected offers are
- * read-only until they are reopened.
+ * it opens in a new tab. An uploaded PDF replaces the generated one. Sent, accepted and rejected
+ * offers are read-only until they are reopened. Sending saves the input first.
  */
-export default function OfferEditor({defaults = {}, offer}: { defaults?: Record<string, unknown>; offer?: EntityRecord }) {
-    const {t, td} = useI18n();
+export default function OfferEditor({defaults = {}, mailEnabled = false, offer}: { defaults?: Record<string, unknown>; mailEnabled?: boolean; offer?: EntityRecord }) {
+    const {date, t, td} = useI18n();
     const router = useRouter();
     const [values, setValues] = useState<Record<string, unknown>>(offer ?? defaults);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
+    const [sending, setSending] = useState(false);
+    /** Set by the send button: open the send dialog once the input is saved. */
+    const sendAfterSave = useRef(false);
     const uploaded = typeof values.fileId === 'string' && values.fileId !== '';
     const locked = offer !== undefined && isOfferLocked(offer.status);
     /** PDF shown as it is: the one of a locked offer or an uploaded one. */
@@ -53,21 +58,23 @@ export default function OfferEditor({defaults = {}, offer}: { defaults?: Record<
                 router.replace(`/offers/${created.id}`);
                 return;
             }
-            await apiFetch(`/api/v1/offers/${offer.id}`, {body: data, method: 'PATCH'});
+            const updated = await apiFetch<EntityRecord>(`/api/v1/offers/${offer.id}`, {body: data, method: 'PATCH'});
             setSaved(true);
+            setSending(sendAfterSave.current && isOfferSendable(updated.status));
             router.refresh();
         }
         finally {
+            sendAfterSave.current = false;
             setSaving(false);
         }
     };
 
-    const reopen = async () => {
+    const changeStatus = async (status: 'accepted' | 'open' | 'rejected') => {
         setError(null);
         setSaved(false);
         setSaving(true);
         try {
-            await apiFetch(`/api/v1/offers/${offer!.id}`, {body: {status: 'open'}, method: 'PATCH'});
+            await apiFetch(`/api/v1/offers/${offer!.id}`, {body: {status}, method: 'PATCH'});
             router.refresh();
         }
         catch (exception) {
@@ -117,14 +124,38 @@ export default function OfferEditor({defaults = {}, offer}: { defaults?: Record<
                                 </a>
                             </>
                         ) : null}
+                        {offer !== undefined && mailEnabled && isOfferSendable(offer.status) ? (
+                            locked
+                            ? <Button icon={<IconMail size={18} stroke={1.75}/>} onClick={() => setSending(true)}>{t('invoice.send')}</Button>
+                            : (
+                                <Button
+                                    type="submit"
+                                    form={FORM_ID}
+                                    disabled={saving}
+                                    icon={<IconMail size={18} stroke={1.75}/>}
+                                    onClick={() => {
+                                        sendAfterSave.current = true;
+                                    }}
+                                >
+                                    {t('invoice.send')}
+                                </Button>
+                            )
+                        ) : null}
+                        {offer?.status === 'sent' ? (
+                            <>
+                                <Button disabled={saving} icon={<IconThumbDown size={18} stroke={1.75}/>} onClick={() => changeStatus('rejected')}>{t('offer.reject')}</Button>
+                                <Button disabled={saving} icon={<IconThumbUp size={18} stroke={1.75}/>} onClick={() => changeStatus('accepted')}>{t('offer.accept')}</Button>
+                            </>
+                        ) : null}
                         {locked
-                         ? <Button loading={saving} icon={<IconArrowBackUp size={18} stroke={1.75}/>} onClick={reopen}>{t('invoice.reopen')}</Button>
+                         ? <Button loading={saving} icon={<IconArrowBackUp size={18} stroke={1.75}/>} onClick={() => changeStatus('open')}>{t('invoice.reopen')}</Button>
                          : <Button variant="primary" type="submit" form={FORM_ID} loading={saving} icon={<IconDeviceFloppy size={18} stroke={1.75}/>}>{t('common.save')}</Button>}
                     </>
                 )}
             />
             {error !== null ? <div className="mb-4"><Notice tone="error">{error}</Notice></div> : null}
             {locked ? <div className="mb-4"><Notice tone="info">{t('offer.locked')}</Notice></div> : null}
+            {typeof offer?.sentAt === 'string' ? <p className="mb-4 text-sm text-text-muted">{t('offer.sentInfo', {address: String(offer.sentTo ?? ''), date: date(offer.sentAt, true)})}</p> : null}
             {saved && !locked ? <div className="mb-4"><Notice tone="success">{t('offer.saved')}</Notice></div> : null}
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_40rem]">
                 <Card>
@@ -163,6 +194,17 @@ export default function OfferEditor({defaults = {}, offer}: { defaults?: Record<
                      : <TemplatePreview {...preview} hint={t('offer.previewHint')}/>}
                 </Card>
             </div>
+            {offer !== undefined && sending ? (
+                <OfferSendDialog
+                    offers={[offer]}
+                    onClose={() => setSending(false)}
+                    onSent={() => {
+                        setSending(false);
+                        setSaved(false);
+                        router.refresh();
+                    }}
+                />
+            ) : null}
         </>
     );
 }

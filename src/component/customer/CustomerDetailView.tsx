@@ -15,6 +15,7 @@ import EntityForm from '@/component/entity/EntityForm';
 import EntityManager from '@/component/entity/EntityManager';
 import FieldValue from '@/component/entity/FieldValue';
 import InvoiceList from '@/component/invoice/InvoiceList';
+import offerSelection from '@/component/offer/offerSelection';
 import Button from '@/component/ui/Button';
 import Card from '@/component/ui/Card';
 import ConfirmButton from '@/component/ui/ConfirmButton';
@@ -42,10 +43,11 @@ const overviewFields = entities.customers.fields
  * Everything about one customer: key figures, master data and all linked records in tabs. The
  * billing address is shown as it appears on invoices, including the fallbacks to the customer data.
  */
-export default function CustomerDetailView({customer, homeCountry, rating}: {
+export default function CustomerDetailView({customer, homeCountry, mailEnabled, rating}: {
     customer: EntityRecord;
     /** Country of the tenant; the customer's country is only shown when it differs. */
     homeCountry: string | null;
+    mailEnabled: boolean;
     rating: DashboardResult['customers'][number] | null;
 }) {
     const {date, locale, money, t, td} = useI18n();
@@ -148,7 +150,9 @@ export default function CustomerDetailView({customer, homeCountry, rating}: {
                 ) : (
                     <Card>
                         <EntityManager
+                            key={tab}
                             entity={tab}
+                            selection={tab === 'offers' && mailEnabled ? offerSelection : undefined}
                             customerId={customer.id}
                             onChanged={() => router.refresh()}
                             onCreate={tab === 'offers' ? () => router.push(`/offers/new?customerId=${customer.id}`) : undefined}

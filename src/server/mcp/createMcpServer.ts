@@ -13,7 +13,7 @@ export default function createMcpServer(context: AuthContext): McpServer {
         instructions: 'Business data of a freelancer: customers, recurring charges (hosting, domains), fixed costs, expenses, invoices, offers, '
                       + 'resources, tasks and taxes. Money values in entity tools are decimals; dashboard values are integer cents. '
                       + 'Invoices are drafts (to_issue) until issued; issued invoices cannot be changed, only cancelled. '
-                      + 'Offers get a consecutive number and a generated PDF (GET /api/v1/offers/{id}/pdf of the REST API) from title, content (Markdown) and lines; accepted and rejected offers are locked; '
+                      + 'Offers get a consecutive number and a generated PDF (GET /api/v1/offers/{id}/pdf of the REST API) from title, content (Markdown) and lines; send_offers sends one or more of a customer by e-mail; sent, accepted and rejected offers are locked; '
                       + 'colours and letterhead of invoices and offers are defined in the invoice templates. '
                       + 'Receipts and other files are uploaded with upload_file (base64) and can be attached to an expense or offer in the same call.',
     });

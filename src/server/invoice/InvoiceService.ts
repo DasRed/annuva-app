@@ -23,6 +23,7 @@ import invoiceInputSchema from '@/server/invoice/invoiceInputSchema';
 import type InvoiceSnapshot from '@/server/invoice/InvoiceSnapshot';
 import todayIso from '@/server/invoice/todayIso';
 import MailService from '@/server/mail/MailService';
+import resolveSenderCopy from '@/server/mail/resolveSenderCopy';
 import renderInvoicePdf from '@/server/pdf/renderInvoicePdf';
 import TenantService from '@/server/tenant/TenantService';
 import newId from '@/server/util/newId';
@@ -390,8 +391,7 @@ export default class InvoiceService {
             throw ApiError.badRequest('recipient_email_missing', 'The recipient has no e-mail address.', [{field: 'to', message: 'required'}]);
         }
         const tenant = await new TenantService().getRow(invoice.tenantId);
-        const sendCopy = data.bcc ?? Number(tenant.invoiceBccSender) === 1;
-        const bcc = sendCopy && tenant.email !== null && tenant.email.toLowerCase() !== to.toLowerCase() ? tenant.email : null;
+        const bcc = resolveSenderCopy(tenant, to, data.bcc);
         const {content, filename} = await this.pdf(context, invoice.id);
         const {subject, text: defaultText} = buildInvoiceMail(snapshot, reminderLevel);
         await new MailService().send({

@@ -11,6 +11,7 @@ import getConfig from '@/server/config/getConfig';
 import attachableEntities from '@/server/file/attachableEntities';
 import fileUploadSchema from '@/server/file/fileUploadSchema';
 import invoiceInputSchema from '@/server/invoice/invoiceInputSchema';
+import offerSendSchema from '@/server/offer/offerSendSchema';
 
 type Json = Record<string, unknown>;
 
@@ -201,6 +202,39 @@ export default function buildOpenApi(baseUrl: string): Json {
             requestBody: json(jsonSchema(buildSchema(entities.offers.fields, 'update'))),
             responses:   {200: {content: {'application/pdf': {}}, description: 'Offer as PDF'}, ...errors},
             summary:     'Preview an offer from unsaved values',
+            tags:        ['offers'],
+        },
+    };
+    paths['/api/v1/offers/send'] = {
+        post: {
+            description: 'All offers must belong to the same customer and must not be accepted or rejected. Replies go to the company e-mail from the settings. '
+                         + 'Afterwards the offers have the status "sent" (locked) and sentAt/sentTo are recorded.',
+            requestBody: {required: true, ...json(jsonSchema(offerSendSchema))},
+            responses:   {
+                ...ok({properties: {bcc: {format: 'email', nullable: true, type: 'string'}, offers: {items: ref('Offer'), type: 'array'}, to: {format: 'email', type: 'string'}}, type: 'object'}),
+                ...errors,
+                409: {description: 'An offer is already accepted or rejected', ...json(ref('Error'))},
+            },
+            summary:     'Send one or more offers of a customer in one e-mail',
+            tags:        ['offers'],
+        },
+    };
+    paths['/api/v1/offers/mail-defaults'] = {
+        post: {
+            requestBody: {required: true, ...json(jsonSchema(offerSendSchema.pick({ids: true})))},
+            responses:   {
+                ...ok({
+                    properties: {
+                        recipient: {format: 'email', nullable: true, type: 'string'},
+                        replyTo:   {format: 'email', nullable: true, type: 'string'},
+                        subject:   {type: 'string'},
+                        text:      {type: 'string'},
+                    },
+                    type:       'object',
+                }),
+                ...errors,
+            },
+            summary:     'Recipient, subject and standard text used when sending these offers',
             tags:        ['offers'],
         },
     };

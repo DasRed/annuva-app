@@ -11,6 +11,8 @@ import fileUploadSchema from '@/server/file/fileUploadSchema';
 import invoiceInputSchema from '@/server/invoice/invoiceInputSchema';
 import InvoiceService from '@/server/invoice/InvoiceService';
 import type McpTool from '@/server/mcp/McpTool';
+import offerSendSchema from '@/server/offer/offerSendSchema';
+import OfferService from '@/server/offer/OfferService';
 import passwordSchema from '@/server/security/passwordSchema';
 import TenantService from '@/server/tenant/TenantService';
 import UserService from '@/server/user/UserService';
@@ -34,7 +36,7 @@ const dashboardInput = z.object({
 const writeHints: Partial<Record<EntityName, string>> = {
     customers:        ' Notes are Markdown.',
     invoiceTemplates: ' Used for invoices and offers. Colours: accentColor, textColor, mutedColor, lineColor, tableHeaderColor as #rrggbb.',
-    offers:           ' The PDF is generated from title, subtitle, content (Markdown) and lines and available at GET /api/v1/offers/{id}/pdf. Accepted and rejected offers are locked: they cannot be changed or deleted until the status is set back to open.',
+    offers:           ' The PDF is generated from title, subtitle, content (Markdown) and lines and available at GET /api/v1/offers/{id}/pdf. Sent, accepted and rejected offers are locked: they cannot be changed or deleted until the status is set back to open.',
 };
 
 function entityTools(name: EntityName): McpTool[] {
@@ -173,6 +175,14 @@ export default function buildMcpTools(): McpTool[] {
         invoiceAction('remind_invoice', 'Send a payment reminder for an open invoice. bcc: blind copy to the company e-mail from the settings; omitted = setting invoiceBccSender.',
                       (context, args) => invoices.remind(context, args.id, {bcc: args.bcc, message: args.message, to: args.to}), sendInput),
         {
+            description: 'Send one or more offers of the same customer in one e-mail (one PDF each). Replies go to the company e-mail from the settings. '
+                         + 'Sets the status to sent, which locks the offers, and records sentAt/sentTo. Accepted and rejected offers cannot be sent.',
+            handler:     (context, args) => new OfferService().send(context, args),
+            inputSchema: offerSendSchema,
+            name:        'send_offers',
+            readOnly:    false,
+        },
+        {
             description: 'Recurring billing run: create draft invoices from due recurring charges (grouped by recipient). Use dryRun to preview.',
             handler:     (context, args) => new BillingService().run(context, args),
             inputSchema: z.object({dryRun: z.boolean().optional(), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}),
@@ -211,7 +221,7 @@ export default function buildMcpTools(): McpTool[] {
         },
         {
             adminOnly:   true,
-            description: 'Update business settings (admins only), e.g. invoiceBccSender: send a blind copy of invoice e-mails to the company e-mail.',
+            description: 'Update business settings (admins only), e.g. invoiceBccSender: send a blind copy of invoice and offer e-mails to the company e-mail.',
             handler:     (context, args) => new TenantService().updateSettings(context, args),
             inputSchema: z.object({}).catchall(z.unknown()),
             name:        'update_settings',

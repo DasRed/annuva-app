@@ -281,6 +281,82 @@ describe('services with SQLite', () => {
         }
     });
 
+    it('sends one or several offers of a customer in one e-mail and locks them', async () => {
+        const {Client} = await import('@modelcontextprotocol/sdk/client/index.js');
+        const {InMemoryTransport} = await import('@modelcontextprotocol/sdk/inMemory.js');
+        const {default: createMcpServer} = await import('@/server/mcp/createMcpServer');
+        const {default: EntityService} = await import('@/server/entity/EntityService');
+        const {default: MailService} = await import('@/server/mail/MailService');
+        const {default: OfferService} = await import('@/server/offer/OfferService');
+        const {default: TenantService} = await import('@/server/tenant/TenantService');
+        const {default: getDb} = await import('@/server/db/getDb');
+        const sent: import('@/server/mail/Mail').default[] = [];
+        const spy = vi.spyOn(MailService.prototype, 'send').mockImplementation(async (mail) => {
+            sent.push(mail);
+        });
+
+        try {
+            const tenants = new TenantService();
+            const customers = new EntityService('customers');
+            const offers = new EntityService('offers');
+            const service = new OfferService();
+            const customer = await customers.create(context, {email: 'angebot@example.com', name: 'Angebot GmbH'});
+            const other = await customers.create(context, {name: 'Andere GmbH'});
+            const base = {customerId: customer.id, date: '2023-05-01'};
+            const first = await offers.create(context, {...base, lines: [{description: 'Konzept', unitPrice: 80}], title: 'Website'});
+            const second = await offers.create(context, {...base, amount: 60});
+            const foreign = await offers.create(context, {...base, amount: 1, customerId: other.id});
+
+            await tenants.updateSettings(context, {email: null});
+            await expect(service.send(context, {ids: [first.id]})).rejects.toMatchObject({code: 'company_email_missing'});
+            await tenants.updateSettings(context, {email: 'office@example.com'});
+            await expect(service.send(context, {ids: [first.id, foreign.id]})).rejects.toMatchObject({code: 'different_customers'});
+            await expect(service.send(context, {ids: [foreign.id]})).rejects.toMatchObject({code: 'recipient_email_missing'});
+            await expect(service.send({...context, scope: 'read'}, {ids: [first.id]})).rejects.toMatchObject({status: 403});
+            spy.mockRejectedValueOnce(new Error('SMTP down'));
+            await expect(service.send(context, {ids: [first.id]})).rejects.toThrow(/SMTP/);
+            expect(await offers.get(context, first.id)).toMatchObject({pdfFileId: null, sentAt: null, status: 'open'});
+            expect(sent).toHaveLength(0);
+
+            const single = await service.mailDefaults(context, {ids: [first.id]});
+            expect(single).toMatchObject({recipient: 'angebot@example.com', replyTo: 'office@example.com', subject: 'Angebot AN-2023-001'});
+            expect(single.text).toContain('das Angebot AN-2023-001 „Website“');
+
+            const result = await service.send(context, {ids: [first.id, second.id]});
+            expect(sent).toHaveLength(1);
+            expect(sent[0]).toMatchObject({bcc: 'office@example.com', replyTo: 'office@example.com', subject: 'Angebote AN-2023-001 und AN-2023-002', to: 'angebot@example.com'});
+            expect(sent[0].text).toContain('die folgenden Angebote');
+            expect(sent[0].attachments?.map(({filename}) => filename)).toEqual(['AN-2023-001.pdf', 'AN-2023-002.pdf']);
+            expect(result.offers.map(({status}) => status)).toEqual(['sent', 'sent']);
+            expect(result.offers[0]).toMatchObject({sentTo: 'angebot@example.com'});
+            expect(typeof result.offers[0].sentAt).toBe('string');
+            expect((await service.pdf(context, first.id)).content.equals(sent[0].attachments![0].content)).toBe(true);
+            expect(await (await getDb()).selectFrom('auditLog').select('entityId').where('action', '=', 'send').where('entity', '=', 'offers').execute()).toHaveLength(2);
+
+            await expect(offers.update(context, first.id, {title: 'Neu'})).rejects.toMatchObject({code: 'offer_locked'});
+            await expect(offers.remove(context, first.id)).rejects.toMatchObject({code: 'offer_locked'});
+
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await createMcpServer({...context, via: 'mcp'}).connect(serverTransport);
+            const client = new Client({name: 'test', version: '1.0.0'});
+            await client.connect(clientTransport);
+            const call = await client.callTool({arguments: {bcc: false, ids: [first.id], message: 'Eigener Text', to: 'chef@example.com'}, name: 'send_offers'});
+            expect(call.isError).not.toBe(true);
+            expect(sent.at(-1)).toMatchObject({bcc: null, text: 'Eigener Text', to: 'chef@example.com'});
+            await client.close();
+
+            const kept = (await offers.get(context, first.id)).pdfFileId;
+            expect((await offers.update(context, first.id, {status: 'accepted'})).pdfFileId).toBe(kept);
+            await expect(service.send(context, {ids: [first.id]})).rejects.toMatchObject({code: 'invalid_status', status: 409});
+
+            expect((await offers.update(context, second.id, {status: 'open'})).pdfFileId).toBeNull();
+            expect(await offers.update(context, second.id, {title: 'Neu'})).toMatchObject({sentTo: 'angebot@example.com', title: 'Neu'});
+        }
+        finally {
+            spy.mockRestore();
+        }
+    });
+
     it('enforces read-only tokens and tenant isolation', async () => {
         const {default: EntityService} = await import('@/server/entity/EntityService');
         const service = new EntityService('partners');

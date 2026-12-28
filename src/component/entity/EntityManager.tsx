@@ -6,6 +6,7 @@ import apiFetch from '@/client/apiFetch';
 import ApiClientError from '@/client/ApiClientError';
 import loadLookup from '@/client/loadLookup';
 import EntityForm from '@/component/entity/EntityForm';
+import type EntitySelection from '@/component/entity/EntitySelection';
 import EntityTable from '@/component/entity/EntityTable';
 import Button from '@/component/ui/Button';
 import ConfirmButton from '@/component/ui/ConfirmButton';
@@ -27,7 +28,7 @@ const PAGE_SIZE = 50;
  * Complete list/create/edit/delete UI for one entity, driven by its definition. Used on the entity
  * pages and – filtered to one customer – on the customer detail page.
  */
-export default function EntityManager({customerId, entity, extraActions, onChanged, onCreate, onOpen, readOnly = false}: {
+export default function EntityManager({customerId, entity, extraActions, onChanged, onCreate, onOpen, readOnly = false, selection}: {
     customerId?: string;
     entity: EntityName;
     extraActions?: ReactNode;
@@ -37,6 +38,8 @@ export default function EntityManager({customerId, entity, extraActions, onChang
     /** Replaces the edit dialog, e.g. by navigating to a detail page. */
     onOpen?: (record: EntityRecord) => void;
     readOnly?: boolean;
+    /** Checkboxes in the list with actions for the ticked records. */
+    selection?: EntitySelection;
 }) {
     const {t, td} = useI18n();
     const definition = entities[entity];
@@ -49,6 +52,8 @@ export default function EntityManager({customerId, entity, extraActions, onChang
     const [includeArchived, setIncludeArchived] = useState(false);
     const [editing, setEditing] = useState<EntityRecord | 'new' | null>(null);
     const [saving, setSaving] = useState(false);
+    /** Kept while searching, sorting and paging. */
+    const [selected, setSelected] = useState<EntityRecord[]>([]);
 
     const customerField = customerId === undefined ? undefined : definition.customerField;
     const hidden = customerField === undefined || customerField === 'id' ? [] : [customerField];
@@ -153,6 +158,17 @@ export default function EntityManager({customerId, entity, extraActions, onChang
 
             {error !== null ? <Notice tone="error">{error}</Notice> : null}
 
+            {selection !== undefined && selected.length > 0 ? (
+                <div className="animate-fade flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-sm">
+                    <span className="mr-auto font-medium" aria-live="polite">{t('common.selected', {count: selected.length})}</span>
+                    <Button size="sm" variant="ghost" onClick={() => setSelected([])}>{t('common.clearSelection')}</Button>
+                    {selection.actions(selected, async () => {
+                        setSelected([]);
+                        await changed();
+                    })}
+                </div>
+            ) : null}
+
             {result === null ? (
                 <div className="flex flex-col gap-2">{Array.from({length: 5}, (_, index) => <Skeleton key={index} className="h-9 w-full"/>)}</div>
             ) : result.items.length === 0 ? (
@@ -164,6 +180,11 @@ export default function EntityManager({customerId, entity, extraActions, onChang
                     items={result.items}
                     sort={sort}
                     order={order}
+                    selection={selection === undefined ? undefined : {
+                        blockedReason: (record) => selection.blockedReason(record, selected),
+                        isSelected:    (record) => selected.some(({id}) => id === record.id),
+                        onToggle:      (record) => setSelected((current) => (current.some(({id}) => id === record.id) ? current.filter(({id}) => id !== record.id) : [...current, record])),
+                    }}
                     onOpen={(record) => {
                         if (onOpen !== undefined) {
                             onOpen(record);
